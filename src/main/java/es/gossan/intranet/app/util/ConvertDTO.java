@@ -1,0 +1,268 @@
+package es.gossan.intranet.app.util;
+
+import java.text.DecimalFormat;
+import java.text.SimpleDateFormat;
+import java.time.LocalTime;
+import java.util.ArrayList;
+import java.util.List;
+
+import org.apache.commons.lang3.StringUtils;
+
+import es.gossan.common.dto.app.bi.facturacion.FacturaBIDTO;
+import es.gossan.common.dto.app.bi.facturacion.FacturaConceptoBIDTO;
+import es.gossan.common.dto.app.bi.facturacion.PeriodosBIDTO;
+import es.gossan.common.dto.app.cc.abonados.AbonadoServicioCCDTO;
+import es.gossan.common.dto.app.cc.abonados.AbonadosCCDTO;
+import es.gossan.common.dto.app.cc.clientes.ClienteCCDTO;
+import es.gossan.common.dto.app.cc.clientes.DireccionClienteCCDTO;
+import es.gossan.common.dto.app.ge.direccion.TipoDireccionEnum;
+import es.gossan.common.dto.app.ra.llamadas.AcumuladoRADTO;
+import es.gossan.common.dto.app.ra.llamadas.LlamadaRADTO;
+import es.gossan.common.dto.app.ra.tarificacion.BolsasMKRADTO;
+import es.gossan.intranet.app.dto.BolsaRestDTO;
+import es.gossan.intranet.app.dto.ClienteRestDTO;
+import es.gossan.intranet.app.dto.DetalleLlamadasRestDTO;
+import es.gossan.intranet.app.dto.DireccionRestDTO;
+import es.gossan.intranet.app.dto.FacturaConceptoRestDTO;
+import es.gossan.intranet.app.dto.FacturaRestDTO;
+import es.gossan.intranet.app.dto.PaqueteRestDTO;
+import es.gossan.intranet.app.dto.PeriodoRestDTO;
+import es.gossan.intranet.app.dto.ResumenLlamadasRestDTO;
+import es.gossan.intranet.app.dto.SuspensionRestDTO;
+import es.gossan.intranet.app.dto.TelefonoRestDTO;
+
+public class ConvertDTO {
+    // private static Logger LOGGER = LogManager.getLogger(ConvertDTO.class);
+
+    public static ClienteRestDTO convert(ClienteCCDTO clienteCC) {
+        String aux = null;
+        ClienteRestDTO clienteRest = new ClienteRestDTO();
+
+        clienteRest.setId(clienteCC.getId());
+
+        clienteRest.setName(clienteCC.getTxtNombre());
+
+        aux = clienteCC.getTxtApellido();
+        if (!StringUtils.isBlank(aux)) {
+            clienteRest.setName(clienteRest.getName() + " " + aux);
+        }
+
+        aux = clienteCC.getTxtLastApellido();
+        if (!StringUtils.isBlank(aux)) {
+            clienteRest.setName(clienteRest.getName() + " " + aux);
+        }
+
+        clienteRest.setDni(clienteCC.getTxtIndfiscal());
+
+        aux = clienteCC.getTxtNumtelf1();
+        if (!StringUtils.isBlank(aux)) {
+            clienteRest.setTelefonos(aux);
+        }
+
+        aux = clienteCC.getTxtNumtelf2();
+        if (!StringUtils.isBlank(aux)) {
+            if (!StringUtils.isBlank(clienteRest.getTelefonos())) {
+                clienteRest.setTelefonos(clienteRest.getTelefonos() + ", " + aux);
+            } else {
+                clienteRest.setTelefonos(aux);
+            }
+        }
+
+        clienteRest.setMail(clienteCC.getTxtEmail());
+
+        aux = clienteCC.getTxtNumformatopago();
+        if (!StringUtils.isBlank(aux)) {
+            try {
+                clienteRest.setDatosBancarios(aux.substring(0, 4) + "-" + aux.substring(4, 8) + "-**-" + aux.substring(10, 16) + "****");
+            } catch (Exception ex) {
+                clienteRest.setDatosBancarios("-");
+            }
+        }
+
+        for (DireccionClienteCCDTO direccionClienteCcDto : clienteCC.getDirecciones()) {
+            if (direccionClienteCcDto.getDireccion().getTipoDireccion().getId() == TipoDireccionEnum.FACTURACION.getValor()) {
+                clienteRest.setDireccionFacturacion(new DireccionRestDTO());
+                clienteRest.getDireccionFacturacion()
+                        .setCalle(direccionClienteCcDto.getDireccion().getTipoCalle().getName() + direccionClienteCcDto.getDireccion().getTxtCalle());
+                clienteRest.getDireccionFacturacion().setCodigoPostal(direccionClienteCcDto.getDireccion().getCodPostal());
+                clienteRest.getDireccionFacturacion().setLocalidad(direccionClienteCcDto.getDireccion().getLocalidad().getName());
+                clienteRest.getDireccionFacturacion().setProvincia(direccionClienteCcDto.getDireccion().getLocalidad().getProvinciaGEDTO().getName());
+                clienteRest.getDireccionFacturacion()
+                        .setPais(direccionClienteCcDto.getDireccion().getLocalidad().getProvinciaGEDTO().getPaisGEDTO().getName());
+                break;
+            }
+        }
+
+        return clienteRest;
+    }
+
+    public static PaqueteRestDTO convertToPaqueteRestDTO(AbonadosCCDTO abonadosCC) {
+        PaqueteRestDTO paqueteRest = new PaqueteRestDTO();
+
+        paqueteRest.setCodCliente(abonadosCC.getCliente().getId());
+        paqueteRest.setCodAbonado(abonadosCC.getId());
+        paqueteRest.setTxtAbonado(abonadosCC.getTxtTerminal());
+        paqueteRest.setNombre(abonadosCC.getPaquete().getName());
+        paqueteRest.setDireccion(new DireccionRestDTO());
+        paqueteRest.getDireccion().setCalle(abonadosCC.getDireccion().getTipoCalle().getName() + abonadosCC.getDireccion().getTxtCalle());
+        paqueteRest.getDireccion().setLocalidad(abonadosCC.getDireccion().getLocalidad().getName());
+        paqueteRest.getDireccion().setCodigoPostal(abonadosCC.getDireccion().getCodPostal());
+        paqueteRest.getDireccion().setProvincia(abonadosCC.getDireccion().getLocalidad().getProvinciaGEDTO().getName());
+        paqueteRest.getDireccion().setPais(abonadosCC.getDireccion().getLocalidad().getProvinciaGEDTO().getPaisGEDTO().getName());
+        paqueteRest.setTxtPlanTarifario(abonadosCC.getPlanTarifario().getName());
+
+        return paqueteRest;
+    }
+
+    public static TelefonoRestDTO convertToTelefonoRestDTO(AbonadosCCDTO abonadosCC) {
+        TelefonoRestDTO telefonoRest = new TelefonoRestDTO();
+
+        telefonoRest.setTelefono(abonadosCC.getTxtTerminal());
+        telefonoRest.setFecBaja(abonadosCC.getFecBaja());
+
+        return telefonoRest;
+    }
+
+    public static SuspensionRestDTO convertToSuspensionRestDTO(AbonadoServicioCCDTO abonadoServicioCC) {
+        SuspensionRestDTO suspension = new SuspensionRestDTO();
+
+        suspension.setCodAbonado(
+                abonadoServicioCC.getAbonado() != null && abonadoServicioCC.getAbonado().getId() != null ? abonadoServicioCC.getAbonado().getId()
+                        : null);
+        suspension.setFechaInicio(abonadoServicioCC.getFecDesde());
+        suspension.setFechaFin(abonadoServicioCC.getFecHasta());
+
+        return suspension;
+    }
+
+    public static FacturaRestDTO convert(FacturaBIDTO facturaBI) {
+        FacturaRestDTO facturaRest = new FacturaRestDTO();
+
+        facturaRest.setFecha(facturaBI.getFecEmision());
+        facturaRest.setMinFecha(facturaBI.getFecEmision());
+        facturaRest.setNumFactura(facturaBI.getNumFactura());
+        facturaRest.setTotal(facturaBI.getTotFactura());
+        facturaRest.setId(facturaBI.getId());
+        facturaRest.setTipo(facturaBI.getTipDocum());
+        facturaRest.setImpuesto(facturaBI.getAcumIva());
+
+        if (facturaBI.getConceptos() != null) {
+            facturaRest.setConceptos(new ArrayList<>());
+            for (FacturaConceptoBIDTO facturaConceptoBILoop : facturaBI.getConceptos()) {
+                facturaRest.getConceptos().add(ConvertDTO.convert(facturaConceptoBILoop));
+            }
+        }
+
+        return facturaRest;
+    }
+
+    public static FacturaConceptoRestDTO convert(FacturaConceptoBIDTO facturaConceptoBI) {
+        FacturaConceptoRestDTO facturaConceptoRest = new FacturaConceptoRestDTO();
+
+        facturaConceptoRest.setNombre(StringUtils.trim(facturaConceptoBI.getDesConcepto()));
+        facturaConceptoRest.setCantidad(facturaConceptoBI.getNumUnidades());
+        facturaConceptoRest.setImporte(facturaConceptoBI.getImpConcepto());
+
+        return facturaConceptoRest;
+    }
+
+    public static PeriodoRestDTO convert(PeriodosBIDTO periodosBI) {
+        PeriodoRestDTO periodoRest = new PeriodoRestDTO();
+        SimpleDateFormat sdf = new SimpleDateFormat("dd/MM/yyyy");
+
+        periodoRest.setCodPeriodo(periodosBI.getId());
+        periodoRest.setRango(new StringBuilder("[ ").append(sdf.format(periodosBI.getFecDesde())).append(" - ")
+                .append(sdf.format(periodosBI.getFecHasta())).append(" ]").toString());
+
+        return periodoRest;
+    }
+
+    public static List<ResumenLlamadasRestDTO> convertToResumenLLamadasRestDTO(AcumuladoRADTO acumuladoRA) {
+        List<ResumenLlamadasRestDTO> listResumenLlamadasRest = new ArrayList<>();
+        ResumenLlamadasRestDTO resumenLlamadasRest;
+        DecimalFormat df = new DecimalFormat("#0.00");
+
+        resumenLlamadasRest = new ResumenLlamadasRestDTO();
+
+        resumenLlamadasRest.setTarifa(acumuladoRA.getFrajaHoraria().getName());
+        resumenLlamadasRest.setDestino(acumuladoRA.getTipoLlamada().getName());
+        resumenLlamadasRest.setImporte(acumuladoRA.getImpLlamada());
+
+        if (acumuladoRA.getTipoLlamada().getId() == 8 || acumuladoRA.getTipoLlamada().getId() == 7) {
+            resumenLlamadasRest.setDuracion(StringUtils.replace(df.format(acumuladoRA.getDurLlamadas2() / 1024), ",", "."));
+        } else {
+            resumenLlamadasRest.setDuracion(LocalTime.MIN.plusSeconds(acumuladoRA.getNumSegundos()).toString());
+        }
+
+        resumenLlamadasRest.setNumLlamadas(acumuladoRA.getNumLlamadas());
+
+        listResumenLlamadasRest.add(resumenLlamadasRest);
+
+        // Para los ra_acumulados 10, 11 y 13 añado una nueva entrada
+        if ((acumuladoRA.getTipoLlamada().getId() == 10 || acumuladoRA.getTipoLlamada().getId() == 11 || acumuladoRA.getTipoLlamada().getId() == 13)
+                && acumuladoRA.getNumConexiones() > 0) {
+
+            resumenLlamadasRest = new ResumenLlamadasRestDTO();
+
+            resumenLlamadasRest.setTarifa(acumuladoRA.getFrajaHoraria().getName());
+            resumenLlamadasRest.setDestino(acumuladoRA.getTipoLlamada().getName());
+            resumenLlamadasRest.setImporte(0d);
+            resumenLlamadasRest.setDuracion(StringUtils.replace(df.format(acumuladoRA.getDurLlamadas2() / 1024f), ",", "."));
+            resumenLlamadasRest.setNumLlamadas(acumuladoRA.getNumConexiones());
+
+            listResumenLlamadasRest.add(resumenLlamadasRest);
+        }
+
+        return listResumenLlamadasRest;
+    }
+
+    public static DetalleLlamadasRestDTO convertToDetalleLlamadasRESTDTO(LlamadaRADTO llamadaRA) {
+        DetalleLlamadasRestDTO detalleLlamadasRest = new DetalleLlamadasRestDTO();
+        SimpleDateFormat sdf = new SimpleDateFormat("dd/MM/yyyy HH:mm:ss");
+        DecimalFormat df = new DecimalFormat("#0.00");
+
+        detalleLlamadasRest.setNumDestino(llamadaRA.getNumLlamado());
+        detalleLlamadasRest.setFecha(sdf.format(llamadaRA.getFecInillamada()));
+        detalleLlamadasRest.setDestino(llamadaRA.getDesDestino());
+        detalleLlamadasRest.setTarifa(llamadaRA.getFranjaHoraria().getName());
+
+        if ((llamadaRA.getDurLlamada().equals("000000") && llamadaRA.getDurLlamada2() > 0)
+                || (llamadaRA.getDurLlamada().equals("000000") && llamadaRA.getDurLlamada2() == 0
+                        && (detalleLlamadasRest.getDestino() == null || !detalleLlamadasRest.getDestino().toUpperCase().contains("SMS")))) {
+
+            detalleLlamadasRest.setDuracionLlamada(StringUtils.replace(df.format(llamadaRA.getDurLlamada2() / 1024), ",", "."));
+        } else {
+            detalleLlamadasRest.setDuracionLlamada(llamadaRA.getDurLlamada());
+
+            if (llamadaRA.getTipoLlamada().getId() != 7) {
+                detalleLlamadasRest.setDuracionLlamada(StringUtils.substring(detalleLlamadasRest.getDuracionLlamada(), 0, 2) + ":"
+                        + StringUtils.substring(detalleLlamadasRest.getDuracionLlamada(), 2, 4) + ":"
+                        + StringUtils.substring(detalleLlamadasRest.getDuracionLlamada(), 4));
+            }
+        }
+
+        detalleLlamadasRest.setImporte(llamadaRA.getImpNeto());
+
+        return detalleLlamadasRest;
+    }
+
+    public static BolsaRestDTO convert(BolsasMKRADTO bolsasMKRA) {
+        BolsaRestDTO bolsaRest = new BolsaRestDTO();
+
+        bolsaRest.setId(bolsasMKRA.getId());
+        // v.setCompartida(rs.getInt("TIP_VALOR") == 3); // No lo asigno, he buscado y no veo que se use
+
+        // unidades iniciales Condicion compartida en BOLSASMINUTOSRABUSINESS ( minutos o megas)
+        if (bolsasMKRA.getNumMinutos().longValue() > 100000) {
+            bolsaRest.setTotal((double) bolsasMKRA.getNumMinutos() / 1024);
+            bolsaRest.setIndTipo(1);
+        } else {
+            bolsaRest.setTotal((double) bolsasMKRA.getNumMinutos());
+            bolsaRest.setIndTipo(0);
+        }
+
+        bolsaRest.setName(bolsasMKRA.getTxtWeb());
+
+        return bolsaRest;
+    }
+}
