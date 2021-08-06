@@ -1,0 +1,16 @@
+[Unit]
+Description=Servicio Area de Cliente
+
+[Service]
+WorkingDirectory=/home/gossan/app
+ExecStart=/bin/bash /home/gossan/app/intranet-gossan-service.sh start
+ExecStop=/bin/bash /home/gossan/app/intranet-gossan-service.sh stop
+User=gossan
+Type=simple
+Restart=on-failure
+RestartSec=10
+SuccessExitStatus=143
+
+
+[Install]
+WantedBy=multi-user.target

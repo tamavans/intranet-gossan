@@ -1,7 +1,11 @@
 package es.gossan.intranet.app.controller;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Map.Entry;
+import java.util.regex.Pattern;
 
 import org.apache.commons.lang3.StringUtils;
 import org.apache.logging.log4j.LogManager;
@@ -9,9 +13,8 @@ import org.apache.logging.log4j.Logger;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.config.BeanDefinition;
 import org.springframework.context.annotation.Scope;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RestController;
 
 import es.gossan.common.dto.app.bi.facturacion.PeriodosBIDTO;
@@ -24,6 +27,7 @@ import es.gossan.common.dto.app.gs.param.ParamGSDTO;
 import es.gossan.common.dto.app.ra.llamadas.AcumuladoRADTO;
 import es.gossan.common.dto.app.ra.llamadas.BolsasMinutosRADTO;
 import es.gossan.common.dto.app.ra.llamadas.LlamadaRADTO;
+import es.gossan.common.dto.app.ra.llamadas.TipLlamadaRADTO;
 import es.gossan.common.dto.app.ra.tarificacion.BolsasMKRADTO;
 import es.gossan.common.dto.app.ra.tarificacion.DescuLlamadaMKRADTO;
 import es.gossan.common.utils.UtilsEnum;
@@ -39,6 +43,7 @@ import es.gossan.intranet.app.service.BolsasMinutosRAService;
 import es.gossan.intranet.app.service.LlamadaRAService;
 import es.gossan.intranet.app.service.ParamGSService;
 import es.gossan.intranet.app.service.PeriodosBIService;
+import es.gossan.intranet.app.service.TipLlamadaRAService;
 import es.gossan.intranet.app.util.ConvertDTO;
 import es.gossan.intranet.core.Context;
 import es.gossan.intranet.core.exceptions.BusinessException;
@@ -51,7 +56,7 @@ import es.gossan.intranet.it.data.ra.LlamadaRABeGossanService;
 @Scope(value = BeanDefinition.SCOPE_PROTOTYPE)
 public class ControllerLlamadas {
 
-    private static Logger LOGGER = LogManager.getLogger(ControllerLlamadas.class);
+    private static Logger logger = LogManager.getLogger(ControllerLlamadas.class);
 
     @Autowired
     private AbonadosCCService abonadosCCService;
@@ -81,14 +86,17 @@ public class ControllerLlamadas {
     private AbonadoServicioCCService abonadoServicioCCService;
 
     @Autowired
-    LlamadaRABeGossanService llamadaRABeGossanService;
+    private LlamadaRABeGossanService llamadaRABeGossanService;
 
-    @RequestMapping(value = "/llamadas/{telefono}/periodo/", method = RequestMethod.GET)
+    @Autowired
+    private TipLlamadaRAService tipLlamadaRAService;
+
+    @GetMapping(value = "/llamadas/{telefono}/periodo/")
     public LlamadasRestDTO llamadas(@PathVariable String telefono) {
         return llamadas(telefono, null);
     }
 
-    @RequestMapping(value = "/llamadas/{telefono}/periodo/{periodo}", method = RequestMethod.GET)
+    @GetMapping(value = "/llamadas/{telefono}/periodo/{periodo}")
     public LlamadasRestDTO llamadas(@PathVariable String telefono, @PathVariable String periodo) {
         try {
             LlamadasRestDTO llamadasRest = new LlamadasRestDTO();
@@ -124,22 +132,6 @@ public class ControllerLlamadas {
 
                 // Si hay periodo buscamos la información relacionada con las llamadas
                 if (periodoBI != null) {
-                    // Obtengo la información de ra_acumulado
-                    acumuladoRA = new AcumuladoRADTO();
-                    acumuladoRA.setCodCliente(Context.app.getUser().getCodCliente());
-                    acumuladoRA.setCodAbonado(abonadosCC.getId());
-                    acumuladoRA.setCodPeriodo(periodoBI.getId());
-
-                    listAcumuladoRA = acumuladoRAService.find(acumuladoRA);
-
-                    for (AcumuladoRADTO acumuladoRALoop : listAcumuladoRA) {
-                        listResumenLlamadasRest = ConvertDTO.convertToResumenLLamadasRestDTO(acumuladoRALoop);
-
-                        for (ResumenLlamadasRestDTO resumenLlamadasRestLoop : listResumenLlamadasRest) {
-                            llamadasRest.getResumen().add(resumenLlamadasRestLoop);
-                        }
-                    }
-
                     // Obtengo las llamadas
                     llamadaRA = new LlamadaRADTO();
                     llamadaRA.setCodCliente(Context.app.getUser().getCodCliente());
@@ -151,6 +143,37 @@ public class ControllerLlamadas {
                     // Si no hay llamadas posiblemente se hayan pasado a postgresql, hacemos la petición a be-gossan
                     if (listLlamadaRA.isEmpty()) {
                         listLlamadaRA = llamadaRABeGossanService.legacy(llamadaRA);
+                    }
+
+                    // Obtengo la información de ra_acumulado
+                    acumuladoRA = new AcumuladoRADTO();
+                    acumuladoRA.setCodCliente(Context.app.getUser().getCodCliente());
+                    acumuladoRA.setCodAbonado(abonadosCC.getId());
+                    acumuladoRA.setCodPeriodo(periodoBI.getId());
+
+                    listAcumuladoRA = acumuladoRAService.find(acumuladoRA);
+
+                    // Verifico si podemos usar los acumulados de la BD o los tengo que calcular a través de las llamadas
+                    boolean isAcumuladoOk = true;
+
+                    for (AcumuladoRADTO acumuladoRALoop : listAcumuladoRA) {
+                        if (acumuladoRALoop.getTipoLlamada().getId() == 10 || acumuladoRALoop.getTipoLlamada().getId() == 11
+                                || acumuladoRALoop.getTipoLlamada().getId() == 12 || acumuladoRALoop.getTipoLlamada().getId() == 13) {
+                            isAcumuladoOk = false;
+                            break;
+                        }
+                    }
+
+                    if (!isAcumuladoOk) {
+                        listAcumuladoRA = acumuladoRAFromLlamadas(listLlamadaRA);
+                    }
+
+                    for (AcumuladoRADTO acumuladoRALoop : listAcumuladoRA) {
+                        listResumenLlamadasRest = ConvertDTO.convertToResumenLLamadasRestDTO(acumuladoRALoop);
+
+                        for (ResumenLlamadasRestDTO resumenLlamadasRestLoop : listResumenLlamadasRest) {
+                            llamadasRest.getResumen().add(resumenLlamadasRestLoop);
+                        }
                     }
 
                     for (LlamadaRADTO llamadaRALoop : listLlamadaRA) {
@@ -191,10 +214,10 @@ public class ControllerLlamadas {
         } catch (RuleException re) {
             throw new UnprocessableEntity(re.getMessage());
         } catch (BusinessException ex) {
-            LOGGER.error(ex.getMessage(), ex);
+            logger.error(ex.getMessage(), ex);
             throw new InternalErrorException();
         } catch (Exception e) {
-            LOGGER.error(e.getMessage(), e);
+            logger.error(e.getMessage(), e);
             throw new InternalErrorException();
         }
     }
@@ -280,5 +303,89 @@ public class ControllerLlamadas {
                 }
             }
         }
+    }
+
+    private List<AcumuladoRADTO> acumuladoRAFromLlamadas(List<LlamadaRADTO> listLlamadaRA) throws BusinessException, RuleException {
+        Map<String, AcumuladoRADTO> mapAcumuladoRA = new LinkedHashMap<>();
+        Map<Long, TipLlamadaRADTO> mapTipLlamadaRA = new LinkedHashMap<>();
+
+        List<TipLlamadaRADTO> listTipLlamadaRA = tipLlamadaRAService.findAll();
+
+        for (TipLlamadaRADTO tipLlamadaRALoop : listTipLlamadaRA) {
+            mapTipLlamadaRA.put(tipLlamadaRALoop.getId(), tipLlamadaRALoop);
+        }
+
+        for (LlamadaRADTO llamadaRALoop : listLlamadaRA) {
+            AcumuladoRADTO acumuladoRA;
+            long codTipLlamadaRA;
+            String key;
+
+            if (llamadaRALoop.getNumLlamado().startsWith("00")) {
+                codTipLlamadaRA = 3;
+            } else if (Pattern.compile("^([8-9]{1}[0-9]{8})$").matcher(llamadaRALoop.getNumLlamado()).matches()) {
+                codTipLlamadaRA = 9;
+            } else if (!llamadaRALoop.getDesDestino().toUpperCase().contains("SMS")
+                    && Pattern.compile("^(7[1-4]{1}[0-9]{7})$|(6[0-9]{8})$").matcher(llamadaRALoop.getNumLlamado()).matches()) {
+                codTipLlamadaRA = 4;
+            } else if ((llamadaRALoop.getNumLlamado().toUpperCase().contains("DATO") || llamadaRALoop.getDesDestino().toUpperCase().contains("DATO")
+                    || llamadaRALoop.getNumLlamado().toUpperCase().contains("DATA")
+                    || llamadaRALoop.getDesDestino().toUpperCase().contains("DATA"))) {
+                codTipLlamadaRA = 8;
+            } else if (llamadaRALoop.getDesDestino().toUpperCase().contains("SMS")) {
+                codTipLlamadaRA = 7;
+            } else {
+                codTipLlamadaRA = 60;
+            }
+
+            key = "T" + codTipLlamadaRA + "-FH" + llamadaRALoop.getFranjaHoraria().getId();
+
+            if (!mapAcumuladoRA.containsKey(key)) {
+                acumuladoRA = new AcumuladoRADTO();
+                acumuladoRA.setFrajaHoraria(llamadaRALoop.getFranjaHoraria());
+                acumuladoRA.setTipoLlamada(
+                        mapTipLlamadaRA.containsKey(codTipLlamadaRA) ? mapTipLlamadaRA.get(codTipLlamadaRA) : new TipLlamadaRADTO(codTipLlamadaRA));
+                acumuladoRA.setImpLlamada(0d);
+                acumuladoRA.setNumLlamadas(0l);
+                acumuladoRA.setDurLlamadas2(0l);
+                acumuladoRA.setNumSegundos(0l);
+                acumuladoRA.setNumConexiones(0l);
+
+                mapAcumuladoRA.put(key, acumuladoRA);
+            } else {
+                acumuladoRA = mapAcumuladoRA.get(key);
+            }
+
+            acumuladoRA.setImpLlamada(acumuladoRA.getImpLlamada() + llamadaRALoop.getImpNeto());
+            acumuladoRA.setDurLlamadas2(acumuladoRA.getDurLlamadas2() + llamadaRALoop.getDurLlamada2().longValue());
+            acumuladoRA.setNumSegundos(acumuladoRA.getNumSegundos() + hor2Seg(llamadaRALoop.getDurLlamada()));
+
+            if (codTipLlamadaRA == 8) {
+                acumuladoRA.setNumConexiones(acumuladoRA.getNumConexiones() + 1);
+            } else {
+                acumuladoRA.setNumLlamadas(acumuladoRA.getNumLlamadas() + 1);
+            }
+        }
+
+        List<AcumuladoRADTO> listAcumuladoRA = new ArrayList<>();
+
+        for (Entry<String, AcumuladoRADTO> entryLoop : mapAcumuladoRA.entrySet()) {
+            listAcumuladoRA.add(entryLoop.getValue());
+        }
+
+        return listAcumuladoRA;
+    }
+
+    /**
+     * Calcula el número de segundos de una hora dada.
+     * 
+     * @param pHora
+     *            Hora a pasar a segundos. El formato será HH:MI:SS o HHMISS
+     * @return
+     */
+    private int hor2Seg(String pHora) {
+        pHora = pHora.replace(":", "");
+
+        return Integer.parseInt(pHora.substring(0, 2)) * 3600 + Integer.parseInt(pHora.substring(2, 4)) * 60
+                + Integer.parseInt(pHora.substring(4, 6));
     }
 }

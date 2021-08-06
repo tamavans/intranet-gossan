@@ -1,8 +1,8 @@
 package es.gossan.intranet.app.util;
 
 import java.text.DecimalFormat;
+import java.text.NumberFormat;
 import java.text.SimpleDateFormat;
-import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -32,7 +32,12 @@ import es.gossan.intranet.app.dto.SuspensionRestDTO;
 import es.gossan.intranet.app.dto.TelefonoRestDTO;
 
 public class ConvertDTO {
+
     // private static Logger LOGGER = LogManager.getLogger(ConvertDTO.class);
+
+    ConvertDTO() {
+
+    }
 
     public static ClienteRestDTO convert(ClienteCCDTO clienteCC) {
         String aux = null;
@@ -180,7 +185,6 @@ public class ConvertDTO {
     public static List<ResumenLlamadasRestDTO> convertToResumenLLamadasRestDTO(AcumuladoRADTO acumuladoRA) {
         List<ResumenLlamadasRestDTO> listResumenLlamadasRest = new ArrayList<>();
         ResumenLlamadasRestDTO resumenLlamadasRest;
-        DecimalFormat df = new DecimalFormat("#0.00");
 
         resumenLlamadasRest = new ResumenLlamadasRestDTO();
 
@@ -188,26 +192,29 @@ public class ConvertDTO {
         resumenLlamadasRest.setDestino(acumuladoRA.getTipoLlamada().getName());
         resumenLlamadasRest.setImporte(acumuladoRA.getImpLlamada());
 
-        if (acumuladoRA.getTipoLlamada().getId() == 8 || acumuladoRA.getTipoLlamada().getId() == 7) {
-            resumenLlamadasRest.setDuracion(StringUtils.replace(df.format(acumuladoRA.getDurLlamadas2() / 1024), ",", "."));
+        if (acumuladoRA.getTipoLlamada().getId() == 7) {
+            resumenLlamadasRest.setDuracion(null);
+            resumenLlamadasRest.setNumLlamadas(acumuladoRA.getNumLlamadas());
+        } else if (acumuladoRA.getTipoLlamada().getId() == 8) {
+            resumenLlamadasRest.setDuracion(txtDuracionDato(acumuladoRA.getDurLlamadas2()));
+            resumenLlamadasRest.setNumLlamadas(null);
         } else {
-            resumenLlamadasRest.setDuracion(LocalTime.MIN.plusSeconds(acumuladoRA.getNumSegundos()).toString());
+            resumenLlamadasRest.setDuracion(seg2Hor2(acumuladoRA.getNumSegundos()));
+            resumenLlamadasRest.setNumLlamadas(acumuladoRA.getNumLlamadas());
         }
-
-        resumenLlamadasRest.setNumLlamadas(acumuladoRA.getNumLlamadas());
 
         listResumenLlamadasRest.add(resumenLlamadasRest);
 
         // Para los ra_acumulados 10, 11 y 13 añado una nueva entrada
-        if ((acumuladoRA.getTipoLlamada().getId() == 10 || acumuladoRA.getTipoLlamada().getId() == 11 || acumuladoRA.getTipoLlamada().getId() == 13)
-                && acumuladoRA.getNumConexiones() > 0) {
+        if ((acumuladoRA.getTipoLlamada().getId() == 10 || acumuladoRA.getTipoLlamada().getId() == 11 || acumuladoRA.getTipoLlamada().getId() == 12
+                || acumuladoRA.getTipoLlamada().getId() == 13) && acumuladoRA.getNumConexiones() > 0) {
 
             resumenLlamadasRest = new ResumenLlamadasRestDTO();
 
             resumenLlamadasRest.setTarifa(acumuladoRA.getFrajaHoraria().getName());
             resumenLlamadasRest.setDestino(acumuladoRA.getTipoLlamada().getName());
             resumenLlamadasRest.setImporte(0d);
-            resumenLlamadasRest.setDuracion(StringUtils.replace(df.format(acumuladoRA.getDurLlamadas2() / 1024f), ",", "."));
+            resumenLlamadasRest.setDuracion(txtDuracionDato(acumuladoRA.getDurLlamadas2()));
             resumenLlamadasRest.setNumLlamadas(acumuladoRA.getNumConexiones());
 
             listResumenLlamadasRest.add(resumenLlamadasRest);
@@ -219,7 +226,6 @@ public class ConvertDTO {
     public static DetalleLlamadasRestDTO convertToDetalleLlamadasRESTDTO(LlamadaRADTO llamadaRA) {
         DetalleLlamadasRestDTO detalleLlamadasRest = new DetalleLlamadasRestDTO();
         SimpleDateFormat sdf = new SimpleDateFormat("dd/MM/yyyy HH:mm:ss");
-        DecimalFormat df = new DecimalFormat("#0.00");
 
         detalleLlamadasRest.setNumDestino(llamadaRA.getNumLlamado());
         detalleLlamadasRest.setFecha(sdf.format(llamadaRA.getFecInillamada()));
@@ -230,14 +236,12 @@ public class ConvertDTO {
                 || (llamadaRA.getDurLlamada().equals("000000") && llamadaRA.getDurLlamada2() == 0
                         && (detalleLlamadasRest.getDestino() == null || !detalleLlamadasRest.getDestino().toUpperCase().contains("SMS")))) {
 
-            detalleLlamadasRest.setDuracionLlamada(StringUtils.replace(df.format(llamadaRA.getDurLlamada2() / 1024), ",", "."));
+            detalleLlamadasRest.setDuracionLlamada(txtDuracionDato(llamadaRA.getDurLlamada2()));
         } else {
             detalleLlamadasRest.setDuracionLlamada(llamadaRA.getDurLlamada());
 
             if (llamadaRA.getTipoLlamada().getId() != 7) {
-                detalleLlamadasRest.setDuracionLlamada(StringUtils.substring(detalleLlamadasRest.getDuracionLlamada(), 0, 2) + ":"
-                        + StringUtils.substring(detalleLlamadasRest.getDuracionLlamada(), 2, 4) + ":"
-                        + StringUtils.substring(detalleLlamadasRest.getDuracionLlamada(), 4));
+                detalleLlamadasRest.setDuracionLlamada(seg2Hor2(hor2Seg(detalleLlamadasRest.getDuracionLlamada())));
             }
         }
 
@@ -264,5 +268,63 @@ public class ConvertDTO {
         bolsaRest.setName(bolsasMKRA.getTxtWeb());
 
         return bolsaRest;
+    }
+
+    private static String txtDuracionDato(double pDuracion) {
+        NumberFormat vDF2 = new DecimalFormat("#,###,##0.00");
+
+        if (pDuracion < 1024) {
+            return vDF2.format(pDuracion).replace(",", ".") + " Kb";
+        }
+
+        // Calculamos los Mb
+        pDuracion = pDuracion / 1024;
+
+        if (pDuracion > 1024) {
+            // Calculamos los Gb
+            pDuracion = pDuracion / 1024;
+
+            return vDF2.format(pDuracion).replace(",", ".") + " Gb";
+        } else {
+            return vDF2.format(pDuracion).replace(",", ".") + " Mb";
+        }
+    }
+
+    /**
+     * Devuelve una cadena con el formato HHh MIm SSs
+     * 
+     * @param lnValue
+     *            Segundos a formatear
+     * @return
+     */
+    private static String seg2Hor2(long lnValue) { // OK
+        String lcStr = "00:00:00";
+        String lcSign = (lnValue >= 0 ? " " : "-");
+        lnValue = lnValue * (lnValue >= 0 ? 1 : -1);
+
+        if (lnValue > 0) {
+            long lnHor = (lnValue / 3600);
+            long lnHor1 = (lnValue % 3600);
+            long lnMin = (lnHor1 / 60);
+            long lnSec = (lnHor1 % 60);
+
+            lcStr = lcSign + (lnHor < 10 ? "0" : "") + lnHor + "h " + (lnMin < 10 ? "0" : "") + lnMin + "m " + (lnSec < 10 ? "0" : "") + lnSec + "s";
+        }
+
+        return lcStr;
+    }
+
+    /**
+     * Calcula el número de segundos de una hora dada.
+     * 
+     * @param pHora
+     *            Hora a pasar a segundos. El formato será HH:MI:SS o HHMISS
+     * @return
+     */
+    private static int hor2Seg(String pHora) {
+        pHora = pHora.replace(":", "");
+
+        return Integer.parseInt(pHora.substring(0, 2)) * 3600 + Integer.parseInt(pHora.substring(2, 4)) * 60
+                + Integer.parseInt(pHora.substring(4, 6));
     }
 }
