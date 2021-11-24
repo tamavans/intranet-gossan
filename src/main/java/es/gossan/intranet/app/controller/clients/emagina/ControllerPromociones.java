@@ -62,7 +62,7 @@ public class ControllerPromociones {
                     abonadoCC = new AbonadosCCDTO();
                     abonadoCC.setCliente(clienteCC);
 
-                    if (abonadosCCService.emaginaPromoTvup(abonadoCC) != 0) {
+                    if (abonadosCCService.emaginaPromoTvup(abonadoCC) == 0) {
                         paramGS = paramGSService.obtenerParametro(FinalParamGSEnum.REST_WCLIENTES_EMAGINA_TVPLUS_PACK);
                         if (paramGS == null || StringUtils.isBlank(paramGS.getValor())) {
                             throw new BusinessException(BusinessErrorCode.ERROR_INTERNO.getCode(),
