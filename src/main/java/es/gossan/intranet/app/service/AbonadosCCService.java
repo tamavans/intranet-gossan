@@ -31,17 +31,17 @@ public class AbonadosCCService extends BasicServiceImpl<AbonadosCCDTO, AbonadosC
         super.setDao(dao);
     }
 
-    public Integer emaginaPromoTvup(AbonadosCCDTO entity) throws BusinessException, RuleException {
+    public Integer emaginaPromoTvplusPlanFree(AbonadosCCDTO entity) throws BusinessException, RuleException {
         try {
-            return this.getDao().emaginaPromoTvup(entity);
+            return this.getDao().emaginaPromoTvplusPlanFree(entity);
         } catch (Exception daoe) {
             throw new BusinessException(daoe.getMessage(), daoe);
         }
     }
 
-    public Integer emaginaPromoTvupCondicionContratacion(AbonadosCCDTO entity) throws BusinessException, RuleException {
+    public Integer emaginaPromoTvplusPlanFreeCondicionContratacion(AbonadosCCDTO entity) throws BusinessException, RuleException {
         try {
-            return this.getDao().emaginaPromoTvupCondicionContratacion(entity);
+            return this.getDao().emaginaPromoTvplusPlanFreeCondicionContratacion(entity);
         } catch (Exception daoe) {
             throw new BusinessException(daoe.getMessage(), daoe);
         }

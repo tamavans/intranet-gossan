@@ -62,7 +62,7 @@ public class ControllerPromociones {
                     abonadoCC = new AbonadosCCDTO();
                     abonadoCC.setCliente(clienteCC);
 
-                    if (abonadosCCService.emaginaPromoTvup(abonadoCC) == 0) {
+                    if (abonadosCCService.emaginaPromoTvplusPlanFree(abonadoCC) == 0) {
                         paramGS = paramGSService.obtenerParametro(FinalParamGSEnum.REST_WCLIENTES_EMAGINA_TVPLUS_PACK);
                         if (paramGS == null || StringUtils.isBlank(paramGS.getValor())) {
                             throw new BusinessException(BusinessErrorCode.ERROR_INTERNO.getCode(),
@@ -77,7 +77,7 @@ public class ControllerPromociones {
 
                         abonadoCC.setListCodPaquete(listCodPaquete);
 
-                        if (abonadosCCService.emaginaPromoTvupCondicionContratacion(abonadoCC) > 0) {
+                        if (abonadosCCService.emaginaPromoTvplusPlanFreeCondicionContratacion(abonadoCC) > 0) {
                             listPromocionesRest.add(new PromocionesRestDTO("promo-emagina-tv.html", "./assets/img/banner-acceso-servicio.jpg"));
                         }
                     }

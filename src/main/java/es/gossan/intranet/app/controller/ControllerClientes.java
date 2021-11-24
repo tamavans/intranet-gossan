@@ -136,7 +136,7 @@ public class ControllerClientes {
 
             abonadosCC.setCliente(new ClienteCCDTO(clienteRest.getId()));
 
-            if (abonadosCCService.emaginaPromoTvup(abonadosCC) == 0) {
+            if (abonadosCCService.emaginaPromoTvplusPlanFree(abonadosCC) == 0) {
                 paramGS = paramGSService.obtenerParametro(FinalParamGSEnum.REST_WCLIENTES_EMAGINA_TVPLUS_PACK);
                 if (paramGS == null || StringUtils.isBlank(paramGS.getValor())) {
                     throw new BusinessException(BusinessErrorCode.ERROR_INTERNO.getCode(),
@@ -151,7 +151,7 @@ public class ControllerClientes {
 
                 abonadosCC.setListCodPaquete(listCodPaquete);
 
-                clienteRest.setPromoTV(abonadosCCService.emaginaPromoTvupCondicionContratacion(abonadosCC) > 0);
+                clienteRest.setPromoTV(abonadosCCService.emaginaPromoTvplusPlanFreeCondicionContratacion(abonadosCC) > 0);
             }
         }
     }
