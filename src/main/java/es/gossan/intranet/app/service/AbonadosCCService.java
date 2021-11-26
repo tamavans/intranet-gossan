@@ -11,7 +11,6 @@ import es.gossan.common.dto.app.cc.abonados.AbonadosCCDTO;
 import es.gossan.intranet.app.mapper.AbonadosCCMapper;
 import es.gossan.intranet.core.BasicServiceImpl;
 import es.gossan.intranet.core.exceptions.BusinessException;
-import es.gossan.intranet.core.exceptions.RuleException;
 
 @Component("abonadosCCService")
 @Scope(value = BeanDefinition.SCOPE_PROTOTYPE)
@@ -31,7 +30,7 @@ public class AbonadosCCService extends BasicServiceImpl<AbonadosCCDTO, AbonadosC
         super.setDao(dao);
     }
 
-    public Integer emaginaPromoTvplusPlanFree(AbonadosCCDTO entity) throws BusinessException, RuleException {
+    public Integer emaginaPromoTvplusPlanFree(AbonadosCCDTO entity) throws BusinessException {
         try {
             return this.getDao().emaginaPromoTvplusPlanFree(entity);
         } catch (Exception daoe) {
@@ -39,7 +38,7 @@ public class AbonadosCCService extends BasicServiceImpl<AbonadosCCDTO, AbonadosC
         }
     }
 
-    public Integer emaginaPromoTvplusPlanFreeCondicionContratacion(AbonadosCCDTO entity) throws BusinessException, RuleException {
+    public Integer emaginaPromoTvplusPlanFreeCondicionContratacion(AbonadosCCDTO entity) throws BusinessException {
         try {
             return this.getDao().emaginaPromoTvplusPlanFreeCondicionContratacion(entity);
         } catch (Exception daoe) {
@@ -47,7 +46,7 @@ public class AbonadosCCService extends BasicServiceImpl<AbonadosCCDTO, AbonadosC
         }
     }
 
-    public List<AbonadosCCDTO> abonadosTelefonia(AbonadosCCDTO dto) throws BusinessException, RuleException {
+    public List<AbonadosCCDTO> abonadosTelefonia(AbonadosCCDTO dto) throws BusinessException {
         try {
             return this.getDao().abonadosTelefonia(dto);
         } catch (Exception daoe) {
@@ -55,7 +54,7 @@ public class AbonadosCCService extends BasicServiceImpl<AbonadosCCDTO, AbonadosC
         }
     }
 
-    public List<AbonadosCCDTO> abonadosClienteTxtTerminalOrderFecBaja(AbonadosCCDTO dto) throws BusinessException, RuleException {
+    public List<AbonadosCCDTO> abonadosClienteTxtTerminalOrderFecBaja(AbonadosCCDTO dto) throws BusinessException {
         try {
             return this.getDao().abonadosClienteTxtTerminalOrderFecBaja(dto);
         } catch (Exception daoe) {
@@ -63,7 +62,7 @@ public class AbonadosCCService extends BasicServiceImpl<AbonadosCCDTO, AbonadosC
         }
     }
 
-    public List<AbonadosCCDTO> abonadosCodSecVigentes(AbonadosCCDTO dto) throws BusinessException, RuleException {
+    public List<AbonadosCCDTO> abonadosCodSecVigentes(AbonadosCCDTO dto) throws BusinessException {
         try {
             return this.getDao().abonadosCodSecVigentes(dto);
         } catch (Exception daoe) {
@@ -71,9 +70,17 @@ public class AbonadosCCService extends BasicServiceImpl<AbonadosCCDTO, AbonadosC
         }
     }
 
-    public Integer abonadoActivoSinSuspensionFelix(AbonadosCCDTO entity) throws BusinessException, RuleException {
+    public Integer abonadoActivoSinSuspensionFelix(AbonadosCCDTO entity) throws BusinessException {
         try {
             return this.getDao().abonadoActivoSinSuspensionFelix(entity);
+        } catch (Exception daoe) {
+            throw new BusinessException(daoe.getMessage(), daoe);
+        }
+    }
+
+    public Integer emaginaPromoTvNadal21(AbonadosCCDTO entity) throws BusinessException {
+        try {
+            return this.getDao().emaginaPromoTvNadal21(entity);
         } catch (Exception daoe) {
             throw new BusinessException(daoe.getMessage(), daoe);
         }

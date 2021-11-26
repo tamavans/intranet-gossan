@@ -24,8 +24,6 @@ import es.gossan.intranet.app.util.ConvertDTO;
 import es.gossan.intranet.core.Context;
 import es.gossan.intranet.core.exceptions.BusinessException;
 import es.gossan.intranet.core.exceptions.InternalErrorException;
-import es.gossan.intranet.core.exceptions.RuleException;
-import es.gossan.intranet.core.exceptions.UnprocessableEntity;
 
 @RestController
 @Scope(value = BeanDefinition.SCOPE_PROTOTYPE)
@@ -74,8 +72,6 @@ public class ControllerTelefonos {
             }
 
             return listTelefonoRest;
-        } catch (RuleException re) {
-            throw new UnprocessableEntity(re.getMessage());
         } catch (BusinessException ex) {
             LOGGER.error(ex.getMessage(), ex);
             throw new InternalErrorException();

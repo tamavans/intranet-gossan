@@ -121,4 +121,17 @@ public class EmaginaBeGossanService extends AdapterBeGossanRestService<BasicDTO>
             throw new DataErrorException(ex);
         }
     }
+
+    public void contratarEmaginaTvNadal21(Long codCliente) throws DataRuleException, DataErrorException {
+        try {
+            String urlRequest = new StringBuilder(super.getUrlService()).append("/tv-up/contratar-emagina-tv-nadal-21/").append(codCliente)
+                    .toString();
+
+            restTemplate.exchange(urlRequest, HttpMethod.POST, new HttpEntity<Object>(httpHeaders()), Void.class);
+        } catch (Exception ex) {
+            if (ex.getCause() instanceof RuleIOException)
+                throw new DataRuleException(ex.getMessage());
+            throw new DataErrorException(ex);
+        }
+    }
 }

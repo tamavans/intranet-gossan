@@ -82,6 +82,19 @@ public class ControllerPromociones {
                         }
                     }
                 }
+
+                if (listPromocionesRest.isEmpty()) {
+                    paramGS = paramGSService.obtenerParametro(FinalParamGSEnum.REST_WCLIENTES_EMAGINA_PROMO_TV_NADAL_21);
+                    if (paramGS != null && !StringUtils.isBlank(paramGS.getValor())) {
+                        abonadoCC = new AbonadosCCDTO();
+                        abonadoCC.setCliente(clienteCC);
+
+                        if (abonadosCCService.emaginaPromoTvNadal21(abonadoCC) > 0) {
+                            listPromocionesRest
+                                    .add(new PromocionesRestDTO("promo-emagina-nadal-21.html", "./assets/img/banner-promo-emagina-nada-21.jpg"));
+                        }
+                    }
+                }
             }
 
             return listPromocionesRest;
