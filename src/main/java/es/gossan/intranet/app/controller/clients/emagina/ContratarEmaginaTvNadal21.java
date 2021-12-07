@@ -58,13 +58,13 @@ public class ContratarEmaginaTvNadal21 {
                     } else {
                         genericResponseRest.setError(true);
                         genericResponseRest.addMsg(
-                                UtilsMessageEnum.lang.getMessage(Context.app.getUser().getLang(), FinalMessageKey.REST_EMAGINA_CONTRATACINO_TV_ERR));
+                                UtilsMessageEnum.lang.getMessage(Context.app.getUser().getLang(), FinalMessageKey.REST_EMAGINA_PROMO_NADAL_ERR));
                     }
                 }
             } catch (DataRuleException | DataErrorException e) {
                 genericResponseRest.setError(true);
                 genericResponseRest
-                        .addMsg(UtilsMessageEnum.lang.getMessage(Context.app.getUser().getLang(), FinalMessageKey.REST_EMAGINA_CONTRATACINO_TV_ERR));
+                        .addMsg(UtilsMessageEnum.lang.getMessage(Context.app.getUser().getLang(), FinalMessageKey.REST_EMAGINA_PROMO_NADAL_ERR));
             }
 
             return genericResponseRest;

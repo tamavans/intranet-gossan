@@ -90,8 +90,8 @@ public class ControllerPromociones {
                         abonadoCC.setCliente(clienteCC);
 
                         if (abonadosCCService.emaginaPromoTvNadal21(abonadoCC) > 0) {
-                            listPromocionesRest
-                                    .add(new PromocionesRestDTO("promo-emagina-nadal-21.html", "./assets/img/banner-promo-emagina-nada-21.jpg"));
+                            listPromocionesRest.add(new PromocionesRestDTO("promo-emagina-nadal-21.html",
+                                    "./assets/img/banner-promo-emagina-nada-21_escritorio.png"));
                         }
                     }
                 }

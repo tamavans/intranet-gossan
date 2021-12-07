@@ -22,4 +22,6 @@ public final class FinalMessageKey {
 
     public static final String REST_EMAGINA_CONTRATACINO_TV_ERR = "es.gossan.gosresources.rest.recuperar.emagina.tv.err";
     public static final String REST_EMAGINA_CONTRATACINO_FINDESEMANA_ERR = "es.gossan.gosresources.rest.recuperar.emagina.fines.de.semana.err";
+
+    public static final String REST_EMAGINA_PROMO_NADAL_ERR = "es.gossan.gosresources.rest.emagina.promo.nadal.err";
 }
