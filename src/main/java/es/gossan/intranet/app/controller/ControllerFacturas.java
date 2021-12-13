@@ -57,7 +57,7 @@ public class ControllerFacturas {
     public List<FacturaRestDTO> facturas() {
         try {
             ParamGSDTO paramGS = null;
-            Boolean pagoFacturaActivo = null;
+            boolean pagoFacturaActivo;
             FacturaBIDTO facturaBI = null;
             FacturaRestDTO facturaRest = null;
             CarteraCODTO carteraCO = null;
@@ -70,11 +70,12 @@ public class ControllerFacturas {
             pagoFacturaActivo = (paramGS != null && !StringUtils.isBlank(paramGS.getValor()) && paramGS.getValor().equalsIgnoreCase("1"));
 
             facturaBI = new FacturaBIDTO();
-            facturaBI.setIndPacobros(1);
 
             paramGS = paramGSService.obtenerParametro(FinalParamGSEnum.REST_WCLIENTES_FACT_CONTABILIDAD);
             if (paramGS != null && !StringUtils.isBlank(paramGS.getValor()) && paramGS.getValor().equalsIgnoreCase("1")) {
                 facturaBI.setIndPacontable(1);
+            } else {
+                facturaBI.setIndPacobros(1);
             }
 
             facturaBI.setCodCliente(Context.app.getUser().getCodCliente());
