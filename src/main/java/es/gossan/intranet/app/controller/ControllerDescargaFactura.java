@@ -52,7 +52,7 @@ public class ControllerDescargaFactura {
         try {
             FacturaBIDTO facturaBI = null;
             List<FacturaBIDTO> listFacturaBI = null;
-            HttpHeaders headers = null;
+            HttpHeaders headers;
 
             facturaBI = new FacturaBIDTO();
             facturaBI.setClienteDTO(new ClienteCCDTO(Context.app.getUser().getCodCliente()));
@@ -64,7 +64,7 @@ public class ControllerDescargaFactura {
                 headers = new HttpHeaders();
                 headers.setContentDisposition(ContentDisposition.builder("attachment").filename(filename).build());
 
-                return new HttpEntity<byte[]>(facturaBIBeGossanService.imprimeFactura(listFacturaBI.get(0)), headers);
+                return new HttpEntity<>(facturaBIBeGossanService.imprimeFactura(listFacturaBI.get(0)), headers);
             } else {
                 throw new RuleException("Factura no encontrada.");
             }

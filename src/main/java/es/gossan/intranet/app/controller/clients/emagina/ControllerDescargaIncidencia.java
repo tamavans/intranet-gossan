@@ -9,6 +9,9 @@ import org.apache.logging.log4j.Logger;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.config.BeanDefinition;
 import org.springframework.context.annotation.Scope;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -46,12 +49,13 @@ public class ControllerDescargaIncidencia {
     ReportingREBeGossanService reportingREBeGossanService;
 
     @RequestMapping(value = "/descarga-incidencia/{id}/{tokenId}", method = RequestMethod.GET, produces = MediaType.APPLICATION_PDF_VALUE)
-    public @ResponseBody byte[] descargaIncidencia(@PathVariable String id, @PathVariable String tokenId) {
+    public @ResponseBody HttpEntity<byte[]> descargaIncidencia(@PathVariable String id, @PathVariable String tokenId) {
         try {
             IncidenciasSPDTO incidenciasSP = null;
             List<IncidenciasSPDTO> listIncidenciasSPDTO = null;
             ReportingDTO reporting = null;
             String nombreInforme = null;
+            HttpHeaders headers;
 
             incidenciasSP = new IncidenciasSPDTO();
             incidenciasSP.setCliente(new ClienteCCDTO(Context.app.getUser().getCodCliente()));
@@ -71,7 +75,10 @@ public class ControllerDescargaIncidencia {
                 reporting.setName(nombreInforme);
                 reporting.setTipo(TipoReportingEnum.PDF);
 
-                return reportingREBeGossanService.generarInforme(reporting).getStream();
+                headers = new HttpHeaders();
+                headers.setContentDisposition(ContentDisposition.builder("attachment").filename("carta_impagament.pdf").build());
+
+                return new HttpEntity<>(reportingREBeGossanService.generarInforme(reporting).getStream(), headers);
             } else {
                 throw new RuleException("Incidencia no encontrada.");
             }
