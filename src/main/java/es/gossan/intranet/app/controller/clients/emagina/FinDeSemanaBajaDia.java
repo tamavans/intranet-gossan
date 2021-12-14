@@ -43,7 +43,7 @@ public class FinDeSemanaBajaDia {
                 Long minTime = null;
                 GregorianCalendar gc = null;
 
-                if (infoContratacion.getContrato().getCodCliente() != Context.app.getUser().getCodCliente()) {
+                if (!infoContratacion.getContrato().getCodCliente().equals(Context.app.getUser().getCodCliente())) {
                     throw new BusinessException(BusinessErrorCode.ERROR_INTERNO.getCode(), "El cliente del contrato no coincide con el identificado");
                 }
 
