@@ -196,7 +196,7 @@ public class ConvertDTO {
             resumenLlamadasRest.setDuracion(null);
             resumenLlamadasRest.setNumLlamadas(acumuladoRA.getNumLlamadas());
         } else if (acumuladoRA.getTipoLlamada().getId() == 8) {
-            resumenLlamadasRest.setDuracion(txtDuracionDato(acumuladoRA.getDurLlamadas2()));
+            resumenLlamadasRest.setDuracion(txtConsumoDato(acumuladoRA.getDurLlamadas2()));
             resumenLlamadasRest.setNumLlamadas(null);
         } else {
             resumenLlamadasRest.setDuracion(seg2Hor2(acumuladoRA.getNumSegundos()));
@@ -214,7 +214,7 @@ public class ConvertDTO {
             resumenLlamadasRest.setTarifa(acumuladoRA.getFrajaHoraria().getName());
             resumenLlamadasRest.setDestino(acumuladoRA.getTipoLlamada().getName());
             resumenLlamadasRest.setImporte(0d);
-            resumenLlamadasRest.setDuracion(txtDuracionDato(acumuladoRA.getDurLlamadas2()));
+            resumenLlamadasRest.setDuracion(txtConsumoDato(acumuladoRA.getDurLlamadas2()));
             resumenLlamadasRest.setNumLlamadas(acumuladoRA.getNumConexiones());
 
             listResumenLlamadasRest.add(resumenLlamadasRest);
@@ -236,7 +236,7 @@ public class ConvertDTO {
                 || (llamadaRA.getDurLlamada().equals("000000") && llamadaRA.getDurLlamada2() == 0
                         && (detalleLlamadasRest.getDestino() == null || !detalleLlamadasRest.getDestino().toUpperCase().contains("SMS")))) {
 
-            detalleLlamadasRest.setDuracionLlamada(txtDuracionDato(llamadaRA.getDurLlamada2()));
+            detalleLlamadasRest.setDuracionLlamada(txtConsumoDato(llamadaRA.getDurLlamada2()));
         } else {
             detalleLlamadasRest.setDuracionLlamada(llamadaRA.getDurLlamada());
 
@@ -270,23 +270,23 @@ public class ConvertDTO {
         return bolsaRest;
     }
 
-    private static String txtDuracionDato(double pDuracion) {
+    private static String txtConsumoDato(double pConsumo) {
         NumberFormat vDF2 = new DecimalFormat("#,###,##0.00");
 
-        if (pDuracion < 1024) {
-            return vDF2.format(pDuracion).replace(",", ".") + " Kb";
-        }
-
-        // Calculamos los Mb
-        pDuracion = pDuracion / 1024;
-
-        if (pDuracion > 1024) {
-            // Calculamos los Gb
-            pDuracion = pDuracion / 1024;
-
-            return vDF2.format(pDuracion).replace(",", ".") + " Gb";
+        if (pConsumo < 1024) {
+            return vDF2.format(pConsumo).replace(",", ".") + " KB";
         } else {
-            return vDF2.format(pDuracion).replace(",", ".") + " Mb";
+            // Calculamos los MB
+            pConsumo = pConsumo / 1024;
+
+            if (pConsumo < 1024) {
+                return vDF2.format(pConsumo).replace(",", ".") + " MB";
+            } else {
+                // Calculamos los GB
+                pConsumo = pConsumo / 1024;
+
+                return vDF2.format(pConsumo).replace(",", ".") + " GB";
+            }
         }
     }
 
