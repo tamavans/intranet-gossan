@@ -19,6 +19,8 @@ import es.gossan.intranet.core.BaseMapperInterface;
 @Scope(value = BeanDefinition.SCOPE_PROTOTYPE)
 public class BolsasMKRAMapper implements BaseMapperInterface<BolsasMKRADTO> {
 
+    private static final int TIP_VALOR_BOLSA_BAJADA_VELOCIDAD_CORTA_NO_FACTURA = 18;
+
     // SQL AREA
     // Param 1 COD_PLANTARIF
     // Param 2 COD_PATRON_DESCUENTO
@@ -81,7 +83,7 @@ public class BolsasMKRAMapper implements BaseMapperInterface<BolsasMKRADTO> {
         sql.append(SQL_BOLSAS_PLANTARIF_DESCUENTO);
 
         sql.append(SQLToken.WHERE);
-        sql.append("1").append(SQLToken.IGUAL).append("1");
+        sql.append("D.TIP_VALOR").append(SQLToken.DIFERENTE).append(TIP_VALOR_BOLSA_BAJADA_VELOCIDAD_CORTA_NO_FACTURA);
 
         if (criteria.getPlanTarif() != null && criteria.getPlanTarif().getCodPlantarif() != null) {
             sql.append(SQLToken.AND);

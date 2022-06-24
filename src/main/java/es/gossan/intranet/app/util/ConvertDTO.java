@@ -35,6 +35,31 @@ public class ConvertDTO {
 
     // private static Logger LOGGER = LogManager.getLogger(ConvertDTO.class);
 
+    @SuppressWarnings("unused")
+    private static final int TIPO_LLAMADA_PROVINCIA = 1;
+    @SuppressWarnings("unused")
+    private static final int TIPO_LLAMADA_INTERPROVINCIA = 2;
+    @SuppressWarnings("unused")
+    private static final int TIPO_LLAMADA_INTERNACIONAL = 3;
+    @SuppressWarnings("unused")
+    private static final int TIPO_LLAMADA_MOVILES = 4;
+    @SuppressWarnings("unused")
+    private static final int TIPO_LLAMADA_LOCAL_INTERNET = 5;
+    @SuppressWarnings("unused")
+    private static final int TIPO_LLAMADA_INTERNACIONAL_MOVIL = 6;
+    @SuppressWarnings("unused")
+    private static final int TIPO_LLAMADA_SMS = 7;
+    @SuppressWarnings("unused")
+    private static final int TIPO_LLAMADA_DATOS = 8;
+    @SuppressWarnings("unused")
+    private static final int TIPO_LLAMADA_DATOS_ROAMING = 10;
+    private static final int TIPO_LLAMADA_CABLEMOVIL = 10;
+    private static final int TIPO_LLAMADA_IONMOBILE = 11;
+    private static final int TIPO_LLAMADA_LEMON = 12;
+    private static final int TIPO_LLAMADA_MASMOVIL = 13;
+    @SuppressWarnings("unused")
+    private static final int TIPO_LLAMADA_ESPECIAL_60 = 60;
+
     ConvertDTO() {
 
     }
@@ -192,11 +217,11 @@ public class ConvertDTO {
         resumenLlamadasRest.setDestino(acumuladoRA.getTipoLlamada().getName());
         resumenLlamadasRest.setImporte(acumuladoRA.getImpLlamada());
 
-        if (acumuladoRA.getTipoLlamada().getId() == 7) {
+        if (acumuladoRA.getTipoLlamada().getId() == TIPO_LLAMADA_SMS) {
             resumenLlamadasRest.setDuracion(null);
             resumenLlamadasRest.setNumLlamadas(acumuladoRA.getNumLlamadas());
-        } else if (acumuladoRA.getTipoLlamada().getId() == 8) {
-            resumenLlamadasRest.setDuracion(txtConsumoDato(acumuladoRA.getDurLlamadas2()));
+        } else if (acumuladoRA.getTipoLlamada().getId() == TIPO_LLAMADA_DATOS) {
+            resumenLlamadasRest.setDuracion(txtConsumoDato(acumuladoRA.getNumSegundos() + acumuladoRA.getDurLlamadas2()));
             resumenLlamadasRest.setNumLlamadas(null);
         } else {
             resumenLlamadasRest.setDuracion(seg2Hor2(acumuladoRA.getNumSegundos()));
@@ -205,9 +230,12 @@ public class ConvertDTO {
 
         listResumenLlamadasRest.add(resumenLlamadasRest);
 
-        // Para los ra_acumulados 10, 11 y 13 añado una nueva entrada
-        if ((acumuladoRA.getTipoLlamada().getId() == 10 || acumuladoRA.getTipoLlamada().getId() == 11 || acumuladoRA.getTipoLlamada().getId() == 12
-                || acumuladoRA.getTipoLlamada().getId() == 13) && acumuladoRA.getNumConexiones() > 0) {
+        // Para los ra_acumulados 10, 11, 12 y 13 añado una nueva entrada
+        if ((acumuladoRA.getTipoLlamada().getId() == TIPO_LLAMADA_CABLEMOVIL //
+                || acumuladoRA.getTipoLlamada().getId() == TIPO_LLAMADA_IONMOBILE //
+                || acumuladoRA.getTipoLlamada().getId() == TIPO_LLAMADA_LEMON //
+                || acumuladoRA.getTipoLlamada().getId() == TIPO_LLAMADA_MASMOVIL) //
+                && acumuladoRA.getNumConexiones() > 0) {
 
             resumenLlamadasRest = new ResumenLlamadasRestDTO();
 
@@ -223,25 +251,47 @@ public class ConvertDTO {
         return listResumenLlamadasRest;
     }
 
+    private static boolean isSMS(LlamadaRADTO llamadaRA) {
+        return StringUtils.contains(StringUtils.upperCase(llamadaRA.getDesDestino()), "SMS")
+                || llamadaRA.getTipoLlamada().getId() == TIPO_LLAMADA_SMS;
+    }
+
+    private static boolean isLlamadaDatos(LlamadaRADTO llamadaRA) {
+        return (StringUtils.equals(llamadaRA.getDurLlamada(), "000000") //
+                && llamadaRA.getDurLlamada2() > 0) //
+                || (StringUtils.equals(llamadaRA.getDurLlamada(), "000000") //
+                        && llamadaRA.getDurLlamada2() == 0 //
+                        && !StringUtils.contains(StringUtils.upperCase(llamadaRA.getDesDestino()), "SMS") //
+                        && llamadaRA.getTipoLlamada().getId() != TIPO_LLAMADA_SMS);
+    }
+
     public static DetalleLlamadasRestDTO convertToDetalleLlamadasRESTDTO(LlamadaRADTO llamadaRA) {
         DetalleLlamadasRestDTO detalleLlamadasRest = new DetalleLlamadasRestDTO();
         SimpleDateFormat sdf = new SimpleDateFormat("dd/MM/yyyy HH:mm:ss");
 
         detalleLlamadasRest.setNumDestino(llamadaRA.getNumLlamado());
         detalleLlamadasRest.setFecha(sdf.format(llamadaRA.getFecInillamada()));
-        detalleLlamadasRest.setDestino(llamadaRA.getDesDestino());
         detalleLlamadasRest.setTarifa(llamadaRA.getFranjaHoraria().getName());
 
-        if ((llamadaRA.getDurLlamada().equals("000000") && llamadaRA.getDurLlamada2() > 0)
-                || (llamadaRA.getDurLlamada().equals("000000") && llamadaRA.getDurLlamada2() == 0
-                        && (detalleLlamadasRest.getDestino() == null || !detalleLlamadasRest.getDestino().toUpperCase().contains("SMS")))) {
-
+        if (isLlamadaDatos(llamadaRA)) {
             detalleLlamadasRest.setDuracionLlamada(txtConsumoDato(llamadaRA.getDurLlamada2()));
+            detalleLlamadasRest.setDestino(llamadaRA.getDesDestino());
         } else {
-            detalleLlamadasRest.setDuracionLlamada(llamadaRA.getDurLlamada());
+            if (isSMS(llamadaRA)) {
+                if (hor2Seg(llamadaRA.getDurLlamada()) > 0) {
+                    detalleLlamadasRest.setDuracionLlamada(String.valueOf(hor2Seg(llamadaRA.getDurLlamada())));
+                } else {
+                    detalleLlamadasRest.setDuracionLlamada("1");
+                }
 
-            if (llamadaRA.getTipoLlamada().getId() != 7) {
-                detalleLlamadasRest.setDuracionLlamada(seg2Hor2(hor2Seg(detalleLlamadasRest.getDuracionLlamada())));
+                if (StringUtils.isBlank(detalleLlamadasRest.getDestino())) {
+                    detalleLlamadasRest.setDestino("SMS");
+                } else {
+                    detalleLlamadasRest.setDestino(llamadaRA.getDesDestino());
+                }
+            } else {
+                detalleLlamadasRest.setDuracionLlamada(seg2Hor2(hor2Seg(llamadaRA.getDurLlamada())));
+                detalleLlamadasRest.setDestino(llamadaRA.getDesDestino());
             }
         }
 

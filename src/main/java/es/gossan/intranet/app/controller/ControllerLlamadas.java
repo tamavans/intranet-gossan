@@ -58,6 +58,31 @@ public class ControllerLlamadas {
 
     private static Logger logger = LogManager.getLogger(ControllerLlamadas.class);
 
+    @SuppressWarnings("unused")
+    private static final int TIPO_LLAMADA_PROVINCIA = 1;
+    @SuppressWarnings("unused")
+    private static final int TIPO_LLAMADA_INTERPROVINCIA = 2;
+    @SuppressWarnings("unused")
+    private static final int TIPO_LLAMADA_INTERNACIONAL = 3;
+    @SuppressWarnings("unused")
+    private static final int TIPO_LLAMADA_MOVILES = 4;
+    @SuppressWarnings("unused")
+    private static final int TIPO_LLAMADA_LOCAL_INTERNET = 5;
+    @SuppressWarnings("unused")
+    private static final int TIPO_LLAMADA_INTERNACIONAL_MOVIL = 6;
+    @SuppressWarnings("unused")
+    private static final int TIPO_LLAMADA_SMS = 7;
+    @SuppressWarnings("unused")
+    private static final int TIPO_LLAMADA_DATOS = 8;
+    @SuppressWarnings("unused")
+    private static final int TIPO_LLAMADA_DATOS_ROAMING = 10;
+    private static final int TIPO_LLAMADA_CABLEMOVIL = 10;
+    private static final int TIPO_LLAMADA_IONMOBILE = 11;
+    private static final int TIPO_LLAMADA_LEMON = 12;
+    private static final int TIPO_LLAMADA_MASMOVIL = 13;
+    @SuppressWarnings("unused")
+    private static final int TIPO_LLAMADA_ESPECIAL_60 = 60;
+
     @Autowired
     private AbonadosCCService abonadosCCService;
 
@@ -157,8 +182,10 @@ public class ControllerLlamadas {
                     boolean isAcumuladoOk = true;
 
                     for (AcumuladoRADTO acumuladoRALoop : listAcumuladoRA) {
-                        if (acumuladoRALoop.getTipoLlamada().getId() == 10 || acumuladoRALoop.getTipoLlamada().getId() == 11
-                                || acumuladoRALoop.getTipoLlamada().getId() == 12 || acumuladoRALoop.getTipoLlamada().getId() == 13) {
+                        if (acumuladoRALoop.getTipoLlamada().getId() == TIPO_LLAMADA_CABLEMOVIL
+                                || acumuladoRALoop.getTipoLlamada().getId() == TIPO_LLAMADA_IONMOBILE
+                                || acumuladoRALoop.getTipoLlamada().getId() == TIPO_LLAMADA_LEMON
+                                || acumuladoRALoop.getTipoLlamada().getId() == TIPO_LLAMADA_MASMOVIL) {
                             isAcumuladoOk = false;
                             break;
                         }
