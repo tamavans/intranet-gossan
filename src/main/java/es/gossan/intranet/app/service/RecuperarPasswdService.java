@@ -168,6 +168,95 @@ public class RecuperarPasswdService implements Serializable {
 
     }
 
+    public void ejecutarByDni(RecuperarPasswdRestDTO recuperarPasswdRest, GenericResponseRestDTO genericResponseRest)
+            throws BusinessException, RuleException {
+        ClienteCCDTO clienteCCTemp = null;
+        List<ClienteCCDTO> listClienteCC = null;
+        ConnectionProfile connectionProfile = null;
+        ClienteCCDTO clienteCC = null;
+        StringBuilder log = null;
+
+        log = new StringBuilder();
+        LOGGER.info(log.append("[ACLIENTE] Recuperar pass. IP: ").append(StringUtils.trim(request.getRemoteAddr())));
+
+        // Validaciones iniciales no dependiente de la BD
+        if (this.validacionDNI(recuperarPasswdRest, genericResponseRest)) {
+
+            // Recorro todos los datasoruces configurados y busco al cliente candidato, si hay más de un posible candidato no hacemos nada
+            for (String keyLoop : datasourcesMap.keySet()) {
+
+                if (keyLoop.contains(Constantes.DATA_SOURCE_PRE_KEY_NAME)) {
+                    // Establezco la conexión en la que vamos a buscar al cliente
+                    configureNoAuthConnection.configure(new ConnectionProfile(keyLoop));
+
+                    // Busco al cliente
+                    clienteCCTemp = new ClienteCCDTO();
+
+                    clienteCCTemp.setTxtIndfiscal(recuperarPasswdRest.getDni().toUpperCase());
+
+                    listClienteCC = clienteCCService.clienteRecuperarPasswd(clienteCCTemp);
+
+                    // Si sólo localizo a un cliente
+                    if (listClienteCC.size() == 1) {
+                        clienteCCTemp = listClienteCC.get(0);
+
+                        // Seguimos si no ha superado el numero de acceso fallidos
+                        if (clienteCCTemp.getIndNumIntentosWeb() <= Constantes.MAX_INTENTOS) {
+
+                            if (connectionProfile == null) {
+                                clienteCC = clienteCCTemp;
+                                connectionProfile = new ConnectionProfile(keyLoop);
+                            } else {
+                                log = new StringBuilder();
+                                LOGGER.info(log.append("[ACLIENTE] Recuperar pass. Se ha encontrado el mismo usuario en dos conexiones ")
+                                        .append(connectionProfile.getId()).append(" y ").append(keyLoop).toString());
+                                clienteCC = null;
+                                connectionProfile = null;
+                                break;
+                            }
+
+                        }
+                    } else if (listClienteCC.size() > 2) {
+                        log = new StringBuilder();
+                        LOGGER.info(log.append("[ACLIENTE] Recuperar pass. Encontrado más de un cliente en la conexión ").append(keyLoop).toString());
+                        clienteCC = null;
+                        connectionProfile = null;
+                        break;
+                    }
+                }
+            }
+
+            if (!genericResponseRest.isError()) {
+                if (connectionProfile != null && clienteCC != null) {
+                    log = new StringBuilder();
+                    LOGGER.info(log.append("[ACLIENTE] Recuperar pass. Encontrada conexión ").append(connectionProfile.getId()).toString());
+
+                    // Establezco la conexión del cliente
+                    configureNoAuthConnection.configure(connectionProfile);
+
+                    // Actualizo los datos del cliente para establecer los datos de acceso
+                    this.updateCliente(recuperarPasswdRest, clienteCC, connectionProfile);
+
+                    if (gosbillingConnector.recPass(clienteCC)) {
+                        LOGGER.info("[ACLIENTE] Recuperar pass: correo enviado");
+                        genericResponseRest.setError(false);
+                        genericResponseRest.addMsg(clienteCC.getTxtEmail());
+                    } else {
+                        LOGGER.error("[ACLIENTE] Recuperar pass: Error al enviar el mail");
+                        genericResponseRest.setError(true);
+                        genericResponseRest.addMsg(
+                                UtilsMessageEnum.lang.getMessage(Context.app.getUser().getLang(), FinalMessageKey.REST_RECUPERAR_PASS_ERR_GEN));
+                    }
+                } else {
+                    genericResponseRest.setError(true);
+                    genericResponseRest
+                            .addMsg(UtilsMessageEnum.lang.getMessage(Context.app.getUser().getLang(), FinalMessageKey.REST_RECUPERAR_PASS_ERR_GEN));
+                }
+            }
+        }
+
+    }
+
     private boolean validaciones(RecuperarPasswdRestDTO recuperarPasswdRest, GenericResponseRestDTO genericResponseRest)
             throws BusinessException, RuleException {
         boolean valido = true;
@@ -186,6 +275,18 @@ public class RecuperarPasswdService implements Serializable {
                         .addMsg(UtilsMessageEnum.lang.getMessage(Context.app.getUser().getLang(), FinalMessageKey.REST_RECUPERAR_PASS_ERR_MAIL));
             }
         }
+        return valido;
+    }
+
+    private boolean validacionDNI(RecuperarPasswdRestDTO recuperarPasswdRest, GenericResponseRestDTO genericResponseRest)
+            throws BusinessException, RuleException {
+        boolean valido = true;
+
+        if (StringUtils.isBlank(recuperarPasswdRest.getDni()) || StringUtils.length(recuperarPasswdRest.getDni()) > 50
+                || StringUtils.length(recuperarPasswdRest.getDni()) <= 7) {
+            throw new BusinessException(BusinessErrorCode.ERROR_INTERNO.getCode(), "Faltan datos o contiene valores no válidos");
+        }
+
         return valido;
     }
 
