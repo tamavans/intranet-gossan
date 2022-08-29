@@ -194,17 +194,19 @@ public class RecuperarPasswdService implements Serializable {
 
                     clienteCCTemp.setTxtIndfiscal(recuperarPasswdRest.getDni().toUpperCase());
 
-                    listClienteCC = clienteCCService.clienteRecuperarPasswd(clienteCCTemp);
+                    listClienteCC = clienteCCService.clienteRecuperarPasswdDNI(clienteCCTemp);
 
                     // Si sólo localizo a un cliente
                     if (listClienteCC.size() == 1) {
                         clienteCCTemp = listClienteCC.get(0);
 
                         // Seguimos si no ha superado el numero de acceso fallidos
-                        if (clienteCCTemp.getIndNumIntentosWeb() <= Constantes.MAX_INTENTOS) {
+                        if (clienteCCTemp.getTxtEmail() != null && !clienteCCTemp.getTxtEmail().isEmpty()
+                                && clienteCCTemp.getIndNumIntentosWeb() <= Constantes.MAX_INTENTOS) {
 
                             if (connectionProfile == null) {
                                 clienteCC = clienteCCTemp;
+                                recuperarPasswdRest.setMail(clienteCC.getTxtEmail());
                                 connectionProfile = new ConnectionProfile(keyLoop);
                             } else {
                                 log = new StringBuilder();

@@ -50,6 +50,14 @@ public class ClienteCCService extends BasicServiceImpl<ClienteCCDTO, ClienteCCMa
         }
     }
 
+    public List<ClienteCCDTO> clienteRecuperarPasswdDNI(ClienteCCDTO entity) throws BusinessException, RuleException {
+        try {
+            return this.getDao().clienteRecuperarPasswdDNI(entity);
+        } catch (Exception daoe) {
+            throw new BusinessException(daoe.getMessage(), daoe);
+        }
+    }
+
     public void updateClienteRecuperarPasswd(ClienteCCDTO entity) throws BusinessException, RuleException {
         try {
             this.getDao().updateClienteRecuperarPasswd(entity);
