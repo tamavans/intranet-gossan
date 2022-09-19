@@ -192,7 +192,7 @@ public class RecuperarPasswdService implements Serializable {
                     // Busco al cliente
                     clienteCCTemp = new ClienteCCDTO();
 
-                    clienteCCTemp.setTxtIndfiscal(recuperarPasswdRest.getDni().toUpperCase());
+                    clienteCCTemp.setTxtUsuarioWeb(recuperarPasswdRest.getDni().toUpperCase());
 
                     listClienteCC = clienteCCService.clienteRecuperarPasswdDNI(clienteCCTemp);
 
