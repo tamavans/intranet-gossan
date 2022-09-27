@@ -127,13 +127,13 @@ public class IntranetSecurityConfig {
 
                     .antMatchers(HttpMethod.POST, "/login/**").permitAll()
 
-                    .antMatchers(HttpMethod.POST, "/recuperarPasswd/").permitAll()
-
-                    .antMatchers(HttpMethod.POST, "/recuperarPasswd/**").permitAll()
-
                     .antMatchers(HttpMethod.POST, "/recuperarPasswdDNI/").permitAll()
 
                     .antMatchers(HttpMethod.POST, "/recuperarPasswdDNI/**").permitAll()
+
+                    .antMatchers(HttpMethod.POST, "/recuperarPasswd/").permitAll()
+
+                    .antMatchers(HttpMethod.POST, "/recuperarPasswd/**").permitAll()
 
                     .antMatchers(HttpMethod.POST, "/recepcion_rs/**").permitAll()
 
