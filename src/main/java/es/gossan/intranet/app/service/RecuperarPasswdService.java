@@ -201,8 +201,7 @@ public class RecuperarPasswdService implements Serializable {
                         clienteCCTemp = listClienteCC.get(0);
 
                         // Seguimos si no ha superado el numero de acceso fallidos
-                        if (clienteCCTemp.getTxtEmail() != null && !clienteCCTemp.getTxtEmail().isEmpty()
-                                && clienteCCTemp.getIndNumIntentosWeb() <= Constantes.MAX_INTENTOS) {
+                        if (clienteCCTemp.getTxtEmail() != null && !clienteCCTemp.getTxtEmail().isEmpty()) {
 
                             if (connectionProfile == null) {
                                 clienteCC = clienteCCTemp;
@@ -392,6 +391,7 @@ public class RecuperarPasswdService implements Serializable {
         }
 
         clienteCC.setTxtPasswordWeb(UtilsEnum.instance.generarCadenaAleatoria(8));
+        clienteCC.setIndNumIntentosWeb(0);
 
         clienteCCService.updateClienteRecuperarPasswd(clienteCC);
 

@@ -40,7 +40,7 @@ public class ClienteCCMapper implements BaseMapperInterface<ClienteCCDTO> {
     // Param 3 TXT_EMAIL
     // Param 4 TXT_NUMTELF1
     // Param 5 CODCLIENTE
-    private static final String SQL_UPDATE_CLIENTE_RECUPERAR_PASSWD = "UPDATE CC_CLIENTES C SET C.TXT_USUARIO_WEB = :USU, C.TXT_PASSWORD_WEB = :PASS, C.TXT_EMAIL = :MAIL, C.TXT_NUMTELF1 = :TELF WHERE C.COD_SEC = (SELECT MAX (S.COD_SEC) FROM CC_CLIENTES S WHERE S.COD_CLIENTE = C.COD_CLIENTE) AND C.COD_CLIENTE = :CODCLIENTE";
+    private static final String SQL_UPDATE_CLIENTE_RECUPERAR_PASSWD = "UPDATE CC_CLIENTES C SET C.TXT_USUARIO_WEB = :USU, C.TXT_PASSWORD_WEB = :PASS, C.TXT_EMAIL = :MAIL, C.TXT_NUMTELF1 = :TELF, C.IND_NUM_INTENTOS_WEB = :NUMINTENTOS WHERE C.COD_SEC = (SELECT MAX (S.COD_SEC) FROM CC_CLIENTES S WHERE S.COD_CLIENTE = C.COD_CLIENTE) AND C.COD_CLIENTE = :CODCLIENTE";
 
     // MAPPERS
     private static final ResultSetExtractor<ClienteCCDTO> MAP_SINGLE_RESULT = (rs) -> {
@@ -150,6 +150,6 @@ public class ClienteCCMapper implements BaseMapperInterface<ClienteCCDTO> {
 
     public void updateClienteRecuperarPasswd(ClienteCCDTO dto) throws DataAccessException {
         jdbcTemplate.update(SQL_UPDATE_CLIENTE_RECUPERAR_PASSWD, dto.getTxtUsuarioWeb(), dto.getTxtPasswordWeb(), dto.getTxtEmail(),
-                dto.getTxtNumtelf1(), dto.getId());
+                dto.getTxtNumtelf1(), dto.getIndNumIntentosWeb(), dto.getId());
     }
 }
