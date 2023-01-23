@@ -11,17 +11,18 @@ import org.apache.logging.log4j.Logger;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.config.BeanDefinition;
 import org.springframework.context.annotation.Scope;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestMethod;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import es.gossan.common.dto.app.bi.facturacion.FacturaBIDTO;
+import es.gossan.common.dto.app.bi.facturacion.TipoDocumentoEnum;
 import es.gossan.common.dto.app.cc.clientes.ClienteCCDTO;
 import es.gossan.common.dto.app.co.cobros.CarteraCODTO;
 import es.gossan.common.dto.app.gs.param.FinalParamGSEnum;
 import es.gossan.common.dto.app.gs.param.ParamGSDTO;
 import es.gossan.common.dto.app.sp.incidencias.IncidenciasSPDTO;
 import es.gossan.intranet.app.dto.FacturaRestDTO;
+import es.gossan.intranet.app.enumerated.FacturaIndEstadoEnum;
 import es.gossan.intranet.app.lang.FinalMessageKey;
 import es.gossan.intranet.app.lang.UtilsMessageEnum;
 import es.gossan.intranet.app.service.CarteraCOService;
@@ -39,7 +40,7 @@ import es.gossan.intranet.core.exceptions.UnprocessableEntity;
 @Scope(value = BeanDefinition.SCOPE_PROTOTYPE)
 public class ControllerFacturas {
 
-    private static Logger LOGGER = LogManager.getLogger(ControllerFacturas.class);
+    private static final Logger LOGGER = LogManager.getLogger(ControllerFacturas.class);
 
     @Autowired
     private ParamGSService paramGSService;
@@ -53,21 +54,15 @@ public class ControllerFacturas {
     @Autowired
     private IncidenciaSPService incidenciasSPService;
 
-    @RequestMapping(value = "/facturas", method = RequestMethod.GET)
+    @GetMapping(value = "/facturas")
     public List<FacturaRestDTO> facturas() {
         try {
             ParamGSDTO paramGS = null;
-            boolean pagoFacturaActivo;
             FacturaBIDTO facturaBI = null;
             FacturaRestDTO facturaRest = null;
-            CarteraCODTO carteraCO = null;
-            List<CarteraCODTO> listCarteraCO = null;
             List<FacturaRestDTO> listFacturaRest = new ArrayList<>();
             Map<Long, Long> facturasIncidencias = null;
             IncidenciasSPDTO incidenciasSP = null;
-
-            paramGS = paramGSService.obtenerParametro(FinalParamGSEnum.REST_WCLIENTES_PAGAR_FACTURA);
-            pagoFacturaActivo = (paramGS != null && !StringUtils.isBlank(paramGS.getValor()) && paramGS.getValor().equalsIgnoreCase("1"));
 
             facturaBI = new FacturaBIDTO();
 
@@ -83,24 +78,10 @@ public class ControllerFacturas {
             for (FacturaBIDTO facturaBILoop : facturaBIService.find(facturaBI)) {
                 facturaRest = ConvertDTO.convert(facturaBILoop);
 
-                carteraCO = new CarteraCODTO();
-                carteraCO.setFactura(new FacturaBIDTO(facturaBILoop.getId()));
+                boolean facturaEnCartera = facturaEnCartera(facturaBILoop);
 
-                listCarteraCO = carteraCOService.find(carteraCO);
-
-                if (listCarteraCO != null && !listCarteraCO.isEmpty() && facturaBILoop.getTotFactura() > 0) {
-                    facturaRest.setEstado(
-                            UtilsMessageEnum.lang.getMessage(Context.app.getUser().getLang(), FinalMessageKey.REST_FACTURA_ESTADO_PENDIENTE));
-                    if (facturaBILoop.getTipDocum() != 6) {
-                        facturaRest.setIndEstado(pagoFacturaActivo ? 1 : 2);
-                    } else {
-                        facturaRest.setIndEstado(0);
-                    }
-                } else {
-                    facturaRest
-                            .setEstado(UtilsMessageEnum.lang.getMessage(Context.app.getUser().getLang(), FinalMessageKey.REST_FACTURA_ESTADO_PAGADA));
-                    facturaRest.setIndEstado(0);
-                }
+                facturaRest.setEstado(getEstado(facturaEnCartera));
+                facturaRest.setIndEstado(getIndEstado(facturaBILoop, facturaEnCartera).getValue());
 
                 listFacturaRest.add(facturaRest);
             }
@@ -136,4 +117,57 @@ public class ControllerFacturas {
         }
     }
 
+    private boolean facturaEnCartera(FacturaBIDTO facturaBI) throws BusinessException, RuleException {
+        CarteraCODTO carteraCO = new CarteraCODTO();
+        carteraCO.setFactura(new FacturaBIDTO(facturaBI.getId()));
+
+        List<CarteraCODTO> listCarteraCO = carteraCOService.find(carteraCO);
+
+        return (listCarteraCO != null && !listCarteraCO.isEmpty() && facturaBI.getTotFactura() > 0);
+    }
+
+    private FacturaIndEstadoEnum getIndEstado(FacturaBIDTO facturaBI, boolean facturaEnCartera) throws BusinessException {
+
+        if (!facturaEnCartera || facturaBI.getTipDocum() == TipoDocumentoEnum.ABONO.getId()) {
+            return FacturaIndEstadoEnum.FACTURA_PAGO_NO_ACTIVO;
+        }
+
+        ParamGSDTO paramGS = paramGSService.obtenerParametro(FinalParamGSEnum.REST_WCLIENTES_PAGAR_FACTURA);
+        boolean pagoFacturaActivo = (paramGS != null && !StringUtils.isBlank(paramGS.getValor()) && paramGS.getValor().equalsIgnoreCase("1"));
+
+        if (pagoFacturaActivo) {
+
+            List<Long> seriesPagoPermitido = null;
+            paramGS = paramGSService.obtenerParametro(FinalParamGSEnum.REST_WCLIENTES_PAGAR_FACTURA_SERIE);
+            if (paramGS != null) {
+                seriesPagoPermitido = new ArrayList<>();
+                for (String valueLoop : paramGS.getValorMultiple()) {
+                    if (StringUtils.isNumeric(valueLoop)) {
+                        seriesPagoPermitido.add(Long.parseLong(valueLoop));
+                    }
+                }
+            }
+
+            if (seriesPagoPermitido == null || facturaBI.getNumSerieBIDTO() == null) {
+                return FacturaIndEstadoEnum.FACTURA_EN_DEUDA_PAGO_ACTIVO;
+            } else {
+
+                if (seriesPagoPermitido.contains(facturaBI.getNumSerieBIDTO().getId())) {
+                    return FacturaIndEstadoEnum.FACTURA_EN_DEUDA_PAGO_ACTIVO;
+                } else {
+                    return FacturaIndEstadoEnum.FACTURA_EN_DEUDA_PAGO_NO_ACTIVO;
+                }
+            }
+        } else {
+            return FacturaIndEstadoEnum.FACTURA_EN_DEUDA_PAGO_NO_ACTIVO;
+        }
+    }
+
+    private String getEstado(boolean facturaEnCartera) {
+        if (facturaEnCartera) {
+            return UtilsMessageEnum.lang.getMessage(Context.app.getUser().getLang(), FinalMessageKey.REST_FACTURA_ESTADO_PENDIENTE);
+        } else {
+            return UtilsMessageEnum.lang.getMessage(Context.app.getUser().getLang(), FinalMessageKey.REST_FACTURA_ESTADO_PAGADA);
+        }
+    }
 }

@@ -12,6 +12,7 @@ import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Component;
 
 import es.gossan.common.dto.app.bi.facturacion.FacturaBIDTO;
+import es.gossan.common.dto.app.bi.facturacion.NumSerieBIDTO;
 import es.gossan.intranet.config.db.SQLToken;
 import es.gossan.intranet.core.BaseMapperInterface;
 
@@ -20,13 +21,13 @@ import es.gossan.intranet.core.BaseMapperInterface;
 public class FacturaBIMapper implements BaseMapperInterface<FacturaBIDTO> {
 
     // SQL AREA
-    private static final String SQL = "SELECT F.ACUM_IVA, F.NUM_FACTURA, F.NUM_FACTINTERNO, F.TIP_DOCUM, F.FEC_EMISION, F.FEC_VENCIMIENTO, F.TOT_FACTURA, F.IND_FORMAPAGO, F.TXT_NUMFORMATOPAGO, F.IND_PACOBROS FROM BI_FACTURA F WHERE F.TIP_DOCUM IN (5, 6, 2)";
+    private static final String SQL = "SELECT F.ACUM_IVA, F.NUM_FACTURA, F.NUM_FACTINTERNO, F.TIP_DOCUM, F.FEC_EMISION, F.FEC_VENCIMIENTO, F.TOT_FACTURA, F.IND_FORMAPAGO, F.TXT_NUMFORMATOPAGO, F.IND_PACOBROS, F.COD_NUM_SERIE FROM BI_FACTURA F WHERE F.TIP_DOCUM IN (5, 6, 2)";
     private static final String SQL_ORDER = " ORDER BY F.FEC_EMISION DESC, F.NUM_FACTINTERNO DESC";
     // Param 1 NUM_FACTINTERNO
     // Param 2 COD_CLIENTE
-    private static final String SQL_PAGO_FACTURA = "SELECT F.ACUM_IVA, F.NUM_FACTURA, F.NUM_FACTINTERNO, F.TIP_DOCUM, F.FEC_EMISION, F.FEC_VENCIMIENTO, F.TOT_FACTURA, F.IND_FORMAPAGO, F.TXT_NUMFORMATOPAGO, F.IND_PACOBROS FROM BI_FACTURA F WHERE F.NUM_FACTINTERNO = ? AND F.COD_CLIENTE = ? AND F.TIP_DOCUM IN(5,2)";
+    private static final String SQL_PAGO_FACTURA = "SELECT F.ACUM_IVA, F.NUM_FACTURA, F.NUM_FACTINTERNO, F.TIP_DOCUM, F.FEC_EMISION, F.FEC_VENCIMIENTO, F.TOT_FACTURA, F.IND_FORMAPAGO, F.TXT_NUMFORMATOPAGO, F.IND_PACOBROS, F.COD_NUM_SERIE FROM BI_FACTURA F WHERE F.NUM_FACTINTERNO = ? AND F.COD_CLIENTE = ? AND F.TIP_DOCUM IN(5,2)";
     // Param 1 COD_CLIENTE
-    private static final String SQL_ULTIMA_FACTURA_CARGO = "SELECT ACUM_IVA, NUM_FACTURA, NUM_FACTINTERNO, TIP_DOCUM, FEC_EMISION, FEC_VENCIMIENTO, TOT_FACTURA, IND_FORMAPAGO, TXT_NUMFORMATOPAGO, IND_PACOBROS FROM BI_FACTURA WHERE COD_CLIENTE = :1 AND TIP_DOCUM <> 6 ORDER BY FEC_EMISION DESC";
+    private static final String SQL_ULTIMA_FACTURA_CARGO = "SELECT ACUM_IVA, NUM_FACTURA, NUM_FACTINTERNO, TIP_DOCUM, FEC_EMISION, FEC_VENCIMIENTO, TOT_FACTURA, IND_FORMAPAGO, TXT_NUMFORMATOPAGO, IND_PACOBROS, COD_NUM_SERIE FROM BI_FACTURA WHERE COD_CLIENTE = :1 AND TIP_DOCUM <> 6 ORDER BY FEC_EMISION DESC";
 
     // MAPPERS
     private static final RowMapper<FacturaBIDTO> MAP_LIST_RESULT = (rs, index) -> {
@@ -42,6 +43,7 @@ public class FacturaBIMapper implements BaseMapperInterface<FacturaBIDTO> {
         dto.setIndFormapago(rs.getLong("IND_FORMAPAGO"));
         dto.setTxtNumformatopago(rs.getString("TXT_NUMFORMATOPAGO"));
         dto.setIndPacobros(rs.getInt("IND_PACOBROS"));
+        dto.setNumSerieBIDTO(new NumSerieBIDTO(rs.getLong("COD_NUM_SERIE")));
 
         return dto;
     };
@@ -61,6 +63,7 @@ public class FacturaBIMapper implements BaseMapperInterface<FacturaBIDTO> {
             dto.setIndFormapago(rs.getLong("IND_FORMAPAGO"));
             dto.setTxtNumformatopago(rs.getString("TXT_NUMFORMATOPAGO"));
             dto.setIndPacobros(rs.getInt("IND_PACOBROS"));
+            dto.setNumSerieBIDTO(new NumSerieBIDTO(rs.getLong("COD_NUM_SERIE")));
         }
         return dto;
     };
