@@ -1,9 +1,12 @@
 package es.gossan.intranet.config;
 
 import java.io.IOException;
+import java.util.Arrays;
 import java.util.Map;
+import java.util.stream.Stream;
 
 import javax.net.ssl.SSLContext;
+import javax.servlet.Filter;
 import javax.sql.DataSource;
 
 import org.apache.commons.io.IOUtils;
@@ -19,17 +22,22 @@ import org.apache.http.impl.conn.PoolingHttpClientConnectionManager;
 import org.apache.http.ssl.SSLContexts;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.config.BeanDefinition;
+import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.ImportResource;
 import org.springframework.context.annotation.Scope;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus.Series;
 import org.springframework.http.client.ClientHttpResponse;
 import org.springframework.http.client.HttpComponentsClientHttpRequestFactory;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.util.StringUtils;
 import org.springframework.web.client.ResponseErrorHandler;
 import org.springframework.web.client.RestTemplate;
+import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.filter.CorsFilter;
 
 import es.gossan.intranet.config.db.GossanProxyTransactionManager;
 import es.gossan.intranet.core.Context;
@@ -107,5 +115,39 @@ public class IntranetFileConfig {
         });
 
         return restTemplate;
+    }
+
+    @Bean
+    public FilterRegistrationBean<Filter> corsFilter() {
+        FilterRegistrationBean<Filter> filterRegistrationBean = new FilterRegistrationBean<>();
+        filterRegistrationBean.setFilter(new CorsFilter(request -> {
+            String origin = request.getHeader(HttpHeaders.ORIGIN);
+
+            if (!StringUtils.hasText(origin)) {
+                // Not a CORS request.
+                return null;
+            }
+
+            CorsConfiguration configuration = new CorsConfiguration();
+
+            configuration.addAllowedOrigin(origin);
+
+            String accessControlRequestHeaders = request.getHeader(HttpHeaders.ACCESS_CONTROL_REQUEST_HEADERS);
+            if (StringUtils.hasText(accessControlRequestHeaders)) {
+                Stream.of(accessControlRequestHeaders.split(",")).map(String::trim).distinct().forEach(configuration::addAllowedHeader);
+            }
+
+            configuration.addExposedHeader("Content-Type");
+            configuration.addExposedHeader("token_id");
+
+            configuration.setAllowCredentials(false);
+
+            configuration.setAllowedMethods(Arrays.asList("GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS", "TRACE"));
+
+            return configuration;
+        }));
+        filterRegistrationBean.addUrlPatterns("/*");
+        filterRegistrationBean.setOrder(Integer.MIN_VALUE); // Ensure first execution
+        return filterRegistrationBean;
     }
 }
