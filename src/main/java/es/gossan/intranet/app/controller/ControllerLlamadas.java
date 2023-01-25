@@ -347,18 +347,19 @@ public class ControllerLlamadas {
             long codTipLlamadaRA;
             String key;
 
-            if (llamadaRALoop.getNumLlamado().startsWith("00")) {
+            if (StringUtils.startsWith(llamadaRALoop.getNumLlamado(), "00")) {
                 codTipLlamadaRA = 3;
             } else if (Pattern.compile("^([8-9]{1}[0-9]{8})$").matcher(llamadaRALoop.getNumLlamado()).matches()) {
                 codTipLlamadaRA = 9;
-            } else if (!llamadaRALoop.getDesDestino().toUpperCase().contains("SMS")
+            } else if (!StringUtils.containsIgnoreCase(llamadaRALoop.getDesDestino(), "SMS")
                     && Pattern.compile("^(7[1-4]{1}[0-9]{7})$|(6[0-9]{8})$").matcher(llamadaRALoop.getNumLlamado()).matches()) {
                 codTipLlamadaRA = 4;
-            } else if ((llamadaRALoop.getNumLlamado().toUpperCase().contains("DATO") || llamadaRALoop.getDesDestino().toUpperCase().contains("DATO")
-                    || llamadaRALoop.getNumLlamado().toUpperCase().contains("DATA")
-                    || llamadaRALoop.getDesDestino().toUpperCase().contains("DATA"))) {
+            } else if ((StringUtils.containsIgnoreCase(llamadaRALoop.getNumLlamado(), "DATO") //
+                    || StringUtils.containsIgnoreCase(llamadaRALoop.getDesDestino(), "DATO") //
+                    || StringUtils.containsIgnoreCase(llamadaRALoop.getNumLlamado(), "DATA") //
+                    || StringUtils.containsIgnoreCase(llamadaRALoop.getDesDestino(), "DATA"))) {
                 codTipLlamadaRA = 8;
-            } else if (llamadaRALoop.getDesDestino().toUpperCase().contains("SMS")) {
+            } else if (StringUtils.containsIgnoreCase(llamadaRALoop.getDesDestino(), "SMS")) {
                 codTipLlamadaRA = 7;
             } else {
                 codTipLlamadaRA = 60;
