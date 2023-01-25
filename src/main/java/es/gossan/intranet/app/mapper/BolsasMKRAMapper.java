@@ -1,5 +1,6 @@
 package es.gossan.intranet.app.mapper;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -18,8 +19,6 @@ import es.gossan.intranet.core.BaseMapperInterface;
 @Component("bolsasMKRADAO")
 @Scope(value = BeanDefinition.SCOPE_PROTOTYPE)
 public class BolsasMKRAMapper implements BaseMapperInterface<BolsasMKRADTO> {
-
-    private static final int TIP_VALOR_BOLSA_BAJADA_VELOCIDAD_CORTA_NO_FACTURA = 18;
 
     // SQL AREA
     // Param 1 COD_PLANTARIF
@@ -43,38 +42,32 @@ public class BolsasMKRAMapper implements BaseMapperInterface<BolsasMKRADTO> {
 
     @Override
     public BolsasMKRADTO getById(BolsasMKRADTO dto) throws DataAccessException {
-        // TODO Auto-generated method stub
         return null;
     }
 
     @Override
     public void save(BolsasMKRADTO dto) throws DataAccessException {
-        // TODO Auto-generated method stub
-
+        // No hacemos nada
     }
 
     @Override
     public void update(BolsasMKRADTO dto) throws DataAccessException {
-        // TODO Auto-generated method stub
-
+        // No hacemos nada
     }
 
     @Override
     public void delete(BolsasMKRADTO dto) throws DataAccessException {
-        // TODO Auto-generated method stub
-
+        // No hacemos nada
     }
 
     @Override
     public List<BolsasMKRADTO> getAll() throws DataAccessException {
-        // TODO Auto-generated method stub
-        return null;
+        return new ArrayList<>();
     }
 
     @Override
     public List<BolsasMKRADTO> find(BolsasMKRADTO criteria) throws DataAccessException {
-        // TODO Auto-generated method stub
-        return null;
+        return new ArrayList<>();
     }
 
     public List<BolsasMKRADTO> bolsasPlanTarifDescuento(DescuLlamadaMKRADTO criteria) throws DataAccessException {
@@ -83,7 +76,7 @@ public class BolsasMKRAMapper implements BaseMapperInterface<BolsasMKRADTO> {
         sql.append(SQL_BOLSAS_PLANTARIF_DESCUENTO);
 
         sql.append(SQLToken.WHERE);
-        sql.append("D.TIP_VALOR").append(SQLToken.DIFERENTE).append(TIP_VALOR_BOLSA_BAJADA_VELOCIDAD_CORTA_NO_FACTURA);
+        sql.append(1).append(SQLToken.IGUAL).append(1);
 
         if (criteria.getPlanTarif() != null && criteria.getPlanTarif().getCodPlantarif() != null) {
             sql.append(SQLToken.AND);
