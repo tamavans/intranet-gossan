@@ -180,6 +180,16 @@
 		<profile>
 			<id>server</id>
 			<properties>
+				<application.spring.resources.static-locations><![CDATA[/home/gossan/app/resources/public-static/area_cliente]]></application.spring.resources.static-locations>
+				<application.server.ssl.key-store><![CDATA[file:/home/gossan/app/tomcat/gossan.keystore.jks]]></application.server.ssl.key-store>
+			</properties>
+		</profile>
+
+		<profile>
+			<id>desarrollo-manuel</id>
+			<properties>
+				<application.spring.resources.static-locations><![CDATA[/Users/manuel/eclipse-workspace/webclientes/html]]></application.spring.resources.static-locations>
+				<application.server.ssl.key-store><![CDATA[file:/Users/manuel/eclipse-workspace/intranet-gossan/server-config/gossan.keystore.jks]]></application.server.ssl.key-store>
 			</properties>
 		</profile>
 	</profiles>
