@@ -192,6 +192,14 @@
 				<application.server.ssl.key-store><![CDATA[file:/Users/manuel/eclipse-workspace/intranet-gossan/server-config/gossan.keystore.jks]]></application.server.ssl.key-store>
 			</properties>
 		</profile>
+		
+		<profile>
+			<id>desarrollo-miguel</id>
+			<properties>
+				<application.spring.resources.static-locations><![CDATA[file:/Users/mmmadrid.gossan/eclipse-workspace/front-intranet-granollers/html]]></application.spring.resources.static-locations>
+				<application.server.ssl.key-store><![CDATA[file:/Users/mmmadrid.gossan/eclipse-workspace/intranet-gossan/server-config/gossan.keystore.jks]]></application.server.ssl.key-store>
+			</properties>
+		</profile>
 	</profiles>
 
 </project>
