@@ -1,6 +1,7 @@
 package es.gossan.intranet.sec.service;
 
 import java.io.Serializable;
+import java.sql.Types;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
@@ -58,7 +59,7 @@ public class GossanUserDetailsService implements UserDetailsService, Serializabl
     @Override
     public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
 
-        GossanUser user = jdbcTemplate.query(SQL_LOGIN, new String[] { username }, (resultSet) -> {
+        GossanUser user = jdbcTemplate.query(SQL_LOGIN, new String[] { username }, new int[] { Types.VARCHAR }, resultSet -> {
             if (resultSet.next()) {
 
                 return GossanUser.builder()
@@ -87,6 +88,10 @@ public class GossanUserDetailsService implements UserDetailsService, Serializabl
             }
             return null;
         });
+
+        if (user == null)
+            throw new UsernameNotFoundException(String.format("User %s has no GrantedAuthority", username));
+
         return user;
 
     }
