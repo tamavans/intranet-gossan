@@ -1,8 +1,5 @@
 package es.gossan.intranet.sec.controller;
 
-import java.io.UnsupportedEncodingException;
-import java.nio.charset.StandardCharsets;
-
 import org.apache.commons.lang3.StringUtils;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -17,15 +14,10 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestMethod;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-
-import com.fasterxml.jackson.annotation.JsonInclude;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.DeserializationFeature;
-import com.fasterxml.jackson.databind.ObjectMapper;
 
 import es.gossan.intranet.config.sec.JwtTokenUtil;
 import es.gossan.intranet.core.exceptions.InternalErrorException;
@@ -37,7 +29,7 @@ import es.gossan.intranet.sec.service.ConfigureNoAuthConnection;
 @RestController
 public class ControllerLogin {
 
-    private static Logger LOGGER = LogManager.getLogger(ControllerLogin.class);
+    private static final Logger LOGGER = LogManager.getLogger(ControllerLogin.class);
 
     @Autowired
     private AuthenticationManager authenticationManager;
@@ -48,15 +40,51 @@ public class ControllerLogin {
     @Autowired
     private JwtTokenUtil jwtTokenUtil;
 
-    @RequestMapping(path = "/login/", method = RequestMethod.POST, consumes = MediaType.APPLICATION_JSON_VALUE)
-    public ResponseEntity<?> createAuthenticationToken(@RequestBody AuthenticationRequest authenticationRequest) throws AuthenticationException {
+    @PostMapping(path = "/login/", consumes = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<AuthenticationResponse> createAuthenticationToken(@RequestBody AuthenticationRequest authenticationRequest)
+            throws AuthenticationException {
         return createAuthenticationToken(authenticationRequest, null);
     }
 
-    @RequestMapping(path = "/login/{jdbc}", method = RequestMethod.POST, consumes = MediaType.APPLICATION_JSON_VALUE)
-    public ResponseEntity<?> createAuthenticationToken(@RequestBody AuthenticationRequest authenticationRequest, @PathVariable String jdbc)
-            throws AuthenticationException {
+    @PostMapping(path = "/login/{jdbc}", consumes = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<AuthenticationResponse> createAuthenticationToken(@RequestBody AuthenticationRequest authenticationRequest,
+            @PathVariable String jdbc) throws AuthenticationException {
+        try {
+            return authentication(authenticationRequest);
+        } catch (AuthenticationException e) {
+            throw e;
+        } catch (Exception e) {
+            LOGGER.error(e.getMessage(), e);
+            throw new InternalErrorException();
+        }
+    }
 
+    @PostMapping(path = "/login/", consumes = MediaType.APPLICATION_FORM_URLENCODED_VALUE)
+    public ResponseEntity<AuthenticationResponse> createAuthenticationToken(@RequestParam("user") String user,
+            @RequestParam("passwd") String password, @RequestParam("lang") String lang) throws AuthenticationException {
+        return createAuthenticationToken(user, password, lang, null);
+    }
+
+    @PostMapping(path = "/login/{jdbc}", consumes = MediaType.APPLICATION_FORM_URLENCODED_VALUE)
+    public ResponseEntity<AuthenticationResponse> createAuthenticationToken(@RequestParam("user") String user,
+            @RequestParam("passwd") String password, @RequestParam("lang") String lang, @PathVariable String jdbc) throws AuthenticationException {
+        try {
+            AuthenticationRequest authenticationRequest = new AuthenticationRequest();
+
+            authenticationRequest.setUser(user);
+            authenticationRequest.setPasswd(password);
+            authenticationRequest.setLang(lang);
+
+            return authentication(authenticationRequest);
+        } catch (AuthenticationException e) {
+            throw e;
+        } catch (Exception e) {
+            LOGGER.error(e.getMessage(), e);
+            throw new InternalErrorException();
+        }
+    }
+
+    private ResponseEntity<AuthenticationResponse> authentication(AuthenticationRequest authenticationRequest) throws AuthenticationException {
         if (StringUtils.isBlank(authenticationRequest.getUser()) || StringUtils.isBlank(authenticationRequest.getPasswd())) {
             throw new UsernameNotFoundException("Username and passwd must be provided");
         }
@@ -76,32 +104,5 @@ public class ControllerLogin {
 
         // Return the token
         return ResponseEntity.ok(new AuthenticationResponse(token, ((GossanUser) authentication.getPrincipal()).getTelefono()));
-    }
-
-    @RequestMapping(path = "/login/", method = RequestMethod.POST, consumes = MediaType.APPLICATION_FORM_URLENCODED_VALUE)
-    public ResponseEntity<?> createAuthenticationToken(@RequestBody String body) throws AuthenticationException {
-        return createAuthenticationToken(body, null);
-    }
-
-    @RequestMapping(path = "/login/{jdbc}", method = RequestMethod.POST, consumes = MediaType.APPLICATION_FORM_URLENCODED_VALUE)
-    public ResponseEntity<?> createAuthenticationToken(@RequestBody String body, @PathVariable String jdbc) throws AuthenticationException {
-        try {
-            ObjectMapper mapper = null;
-            AuthenticationRequest authenticationRequest = null;
-
-            mapper = new ObjectMapper();
-            mapper.setSerializationInclusion(JsonInclude.Include.NON_NULL);
-            mapper.configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
-
-            authenticationRequest = mapper.readValue(java.net.URLDecoder.decode(body, StandardCharsets.UTF_8.name()), AuthenticationRequest.class);
-
-            return this.createAuthenticationToken(authenticationRequest, jdbc);
-        } catch (JsonProcessingException ex) {
-            LOGGER.error(ex.getMessage(), ex);
-            throw new InternalErrorException();
-        } catch (UnsupportedEncodingException ex) {
-            LOGGER.error(ex.getMessage(), ex);
-            throw new InternalErrorException();
-        }
     }
 }
