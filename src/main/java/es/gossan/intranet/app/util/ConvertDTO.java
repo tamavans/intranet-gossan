@@ -33,8 +33,6 @@ import es.gossan.intranet.app.dto.TelefonoRestDTO;
 
 public class ConvertDTO {
 
-    // private static Logger LOGGER = LogManager.getLogger(ConvertDTO.class);
-
     @SuppressWarnings("unused")
     private static final int TIPO_LLAMADA_PROVINCIA = 1;
     @SuppressWarnings("unused")
@@ -47,16 +45,10 @@ public class ConvertDTO {
     private static final int TIPO_LLAMADA_LOCAL_INTERNET = 5;
     @SuppressWarnings("unused")
     private static final int TIPO_LLAMADA_INTERNACIONAL_MOVIL = 6;
-    @SuppressWarnings("unused")
     private static final int TIPO_LLAMADA_SMS = 7;
-    @SuppressWarnings("unused")
     private static final int TIPO_LLAMADA_DATOS = 8;
     @SuppressWarnings("unused")
     private static final int TIPO_LLAMADA_DATOS_ROAMING = 10;
-    private static final int TIPO_LLAMADA_CABLEMOVIL = 10;
-    private static final int TIPO_LLAMADA_IONMOBILE = 11;
-    private static final int TIPO_LLAMADA_LEMON = 12;
-    private static final int TIPO_LLAMADA_MASMOVIL = 13;
     @SuppressWarnings("unused")
     private static final int TIPO_LLAMADA_ESPECIAL_60 = 60;
 
@@ -110,7 +102,7 @@ public class ConvertDTO {
         }
 
         for (DireccionClienteCCDTO direccionClienteCcDto : clienteCC.getDirecciones()) {
-            if (direccionClienteCcDto.getDireccion().getTipoDireccion().getId() == TipoDireccionEnum.FACTURACION.getValor()) {
+            if (direccionClienteCcDto.getDireccion().getTipoDireccion().getId().equals(TipoDireccionEnum.FACTURACION.getValor())) {
                 clienteRest.setDireccionFacturacion(new DireccionRestDTO());
                 clienteRest.getDireccionFacturacion()
                         .setCalle(direccionClienteCcDto.getDireccion().getTipoCalle().getName() + direccionClienteCcDto.getDireccion().getTxtCalle());
@@ -221,32 +213,27 @@ public class ConvertDTO {
             resumenLlamadasRest.setDuracion(null);
             resumenLlamadasRest.setNumLlamadas(acumuladoRA.getNumLlamadas());
         } else if (acumuladoRA.getTipoLlamada().getId() == TIPO_LLAMADA_DATOS) {
-            resumenLlamadasRest.setDuracion(txtConsumoDato(acumuladoRA.getNumSegundos() + acumuladoRA.getDurLlamadas2()));
+            resumenLlamadasRest.setDuracion(txtConsumoDato((acumuladoRA.getNumSegundos() + acumuladoRA.getDurLlamadas2())));
             resumenLlamadasRest.setNumLlamadas(null);
         } else {
             resumenLlamadasRest.setDuracion(seg2Hor2(acumuladoRA.getNumSegundos()));
             resumenLlamadasRest.setNumLlamadas(acumuladoRA.getNumLlamadas());
+
+            // Si el número de conexión es mayor que 0 es una entrada doble (voz/datos).
+            if (acumuladoRA.getNumConexiones() > 0) {
+                ResumenLlamadasRestDTO resumenLlamadasRestDatos = new ResumenLlamadasRestDTO();
+
+                resumenLlamadasRestDatos.setTarifa(acumuladoRA.getFrajaHoraria().getName());
+                resumenLlamadasRestDatos.setDestino(acumuladoRA.getTipoLlamada().getName());
+                resumenLlamadasRestDatos.setImporte(0d);
+                resumenLlamadasRestDatos.setDuracion(txtConsumoDato(acumuladoRA.getDurLlamadas2()));
+                resumenLlamadasRestDatos.setNumLlamadas(acumuladoRA.getNumConexiones());
+
+                listResumenLlamadasRest.add(resumenLlamadasRestDatos);
+            }
         }
 
         listResumenLlamadasRest.add(resumenLlamadasRest);
-
-        // Para los ra_acumulados 10, 11, 12 y 13 añado una nueva entrada
-        if ((acumuladoRA.getTipoLlamada().getId() == TIPO_LLAMADA_CABLEMOVIL //
-                || acumuladoRA.getTipoLlamada().getId() == TIPO_LLAMADA_IONMOBILE //
-                || acumuladoRA.getTipoLlamada().getId() == TIPO_LLAMADA_LEMON //
-                || acumuladoRA.getTipoLlamada().getId() == TIPO_LLAMADA_MASMOVIL) //
-                && acumuladoRA.getNumConexiones() > 0) {
-
-            resumenLlamadasRest = new ResumenLlamadasRestDTO();
-
-            resumenLlamadasRest.setTarifa(acumuladoRA.getFrajaHoraria().getName());
-            resumenLlamadasRest.setDestino(acumuladoRA.getTipoLlamada().getName());
-            resumenLlamadasRest.setImporte(0d);
-            resumenLlamadasRest.setDuracion(txtConsumoDato(acumuladoRA.getDurLlamadas2()));
-            resumenLlamadasRest.setNumLlamadas(acumuladoRA.getNumConexiones());
-
-            listResumenLlamadasRest.add(resumenLlamadasRest);
-        }
 
         return listResumenLlamadasRest;
     }
