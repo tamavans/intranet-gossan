@@ -56,7 +56,7 @@ public abstract class AdapterBeGossanRestService<E extends BasicDTO> implements 
 
     @PostConstruct
     public void init() {
-        urlService = new StringBuilder(tokenBeGossanService.urlContextService()).append(urlService).toString();
+        urlService = new StringBuilder().append(tokenBeGossanService.urlContextService()).append(urlService).toString();
     }
 
     protected HttpHeaders httpHeaders() {
