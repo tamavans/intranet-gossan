@@ -151,7 +151,7 @@ public class ControllerSolicitarSuspension {
             valido = false;
             genericResponseRest.setError(true);
             // El año de inicio/ fin no puede ser superior a ....
-            genericResponseRest.addMsg(UtilsMessageEnum.lang.getMessage(locale, FinalMessageKey.REST_SUSPENSION_LIMITE_AÑO,
+            genericResponseRest.addMsg(UtilsMessageEnum.lang.getMessage(locale, FinalMessageKey.REST_SUSPENSION_LIMITE_ANIO,
                     String.valueOf(LocalDate.now().getYear() + 1)));
         }
 
