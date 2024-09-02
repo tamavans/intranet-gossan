@@ -8,6 +8,7 @@ public final class FinalMessageKey {
     // REST WebClientes
     public static final String REST_FACTURA_ESTADO_PAGADA = "es.gossan.gosresources.rest.factura.estado.pagada";
     public static final String REST_FACTURA_ESTADO_PENDIENTE = "es.gossan.gosresources.rest.factura.estado.pendiente";
+    public static final String REST_FACTURA_ESTADO_EN_GESTION = "es.gossan.gosresources.rest.factura.estado.en.gestion";
     public static final String REST_FACTURA_PDF_NOT_FOUND = "es.gossan.gosresources.rest.factura.pdf.not.found";
     public static final String REST_CAMBIAR_PASSWD_NO_SAME = "es.gossan.gosresources.rest.cambiar.passwd.err.no.iguales";
     public static final String REST_CAMBIAR_PASSWD_BAD_PASSWD = "es.gossan.gosresources.rest.cambiar.passwd.err.incorrecta";

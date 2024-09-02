@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.RestController;
 import es.gossan.common.dto.app.bi.facturacion.FacturaBIDTO;
 import es.gossan.common.dto.app.bi.facturacion.TipoDocumentoEnum;
 import es.gossan.common.dto.app.cc.clientes.ClienteCCDTO;
+import es.gossan.common.dto.app.co.cobros.CanceladoCODTO;
 import es.gossan.common.dto.app.co.cobros.CarteraCODTO;
 import es.gossan.common.dto.app.gs.param.FinalParamGSEnum;
 import es.gossan.common.dto.app.gs.param.ParamGSDTO;
@@ -25,6 +26,7 @@ import es.gossan.intranet.app.dto.FacturaRestDTO;
 import es.gossan.intranet.app.enumerated.FacturaIndEstadoEnum;
 import es.gossan.intranet.app.lang.FinalMessageKey;
 import es.gossan.intranet.app.lang.UtilsMessageEnum;
+import es.gossan.intranet.app.service.CanceladoCOService;
 import es.gossan.intranet.app.service.CarteraCOService;
 import es.gossan.intranet.app.service.FacturaBIService;
 import es.gossan.intranet.app.service.IncidenciaSPService;
@@ -54,6 +56,9 @@ public class ControllerFacturas {
     @Autowired
     private IncidenciaSPService incidenciasSPService;
 
+    @Autowired
+    private CanceladoCOService canceladoCOService;
+
     @GetMapping(value = "/facturas")
     public List<FacturaRestDTO> facturas() {
         try {
@@ -79,8 +84,9 @@ public class ControllerFacturas {
                 facturaRest = ConvertDTO.convert(facturaBILoop);
 
                 boolean facturaEnCartera = facturaEnCartera(facturaBILoop);
+                boolean facturaEnCancelado = facturaEnCancelado(facturaBILoop);
 
-                facturaRest.setEstado(getEstado(facturaEnCartera));
+                facturaRest.setEstado(getEstado(facturaEnCartera, facturaEnCancelado));
                 facturaRest.setIndEstado(getIndEstado(facturaBILoop, facturaEnCartera).getValue());
 
                 listFacturaRest.add(facturaRest);
@@ -163,11 +169,22 @@ public class ControllerFacturas {
         }
     }
 
-    private String getEstado(boolean facturaEnCartera) {
+    private String getEstado(boolean facturaEnCartera, boolean facturaEnCancelado) {
         if (facturaEnCartera) {
             return UtilsMessageEnum.lang.getMessage(Context.app.getUser().getLang(), FinalMessageKey.REST_FACTURA_ESTADO_PENDIENTE);
-        } else {
+        } else if (facturaEnCancelado) {
             return UtilsMessageEnum.lang.getMessage(Context.app.getUser().getLang(), FinalMessageKey.REST_FACTURA_ESTADO_PAGADA);
+        } else {
+            return UtilsMessageEnum.lang.getMessage(Context.app.getUser().getLang(), FinalMessageKey.REST_FACTURA_ESTADO_EN_GESTION);
         }
+    }
+
+    private boolean facturaEnCancelado(FacturaBIDTO facturaBI) throws BusinessException, RuleException {
+        CanceladoCODTO canceladoCO = new CanceladoCODTO();
+        canceladoCO.setNumFacInterno(facturaBI.getId());
+
+        List<CanceladoCODTO> listCarteraCO = canceladoCOService.find(canceladoCO);
+
+        return (listCarteraCO != null && !listCarteraCO.isEmpty() && facturaBI.getTotFactura() > 0);
     }
 }
